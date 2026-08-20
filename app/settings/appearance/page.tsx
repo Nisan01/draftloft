@@ -1,0 +1,13 @@
+import { PaletteSwitcher } from "@/components/theme/palette-switcher";
+
+export default function AppearancePage() {
+  return (
+    <main className="mx-auto max-w-4xl px-6 py-12 md:px-10">
+      <h1 className="text-4xl font-semibold">Appearance</h1>
+      <p className="mt-3 text-[var(--muted)]">Choose palette, mode, reading width, and text size preferences.</p>
+      <div className="mt-8">
+        <PaletteSwitcher />
+      </div>
+    </main>
+  );
+}

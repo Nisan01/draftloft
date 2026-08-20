@@ -1,11 +1,5 @@
-import React from 'react'
+import { DraftloftLanding } from "@/components/landing/draftloft-landing";
 
-
-
-function Home() {
-  return (
-    <div>page</div>
-  )
+export default function Home() {
+  return <DraftloftLanding />;
 }
-
-export default Home

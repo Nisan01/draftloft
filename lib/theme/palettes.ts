@@ -1,0 +1,88 @@
+import type { PaletteDefinition, PaletteName } from "@/types/theme";
+
+export const palettes: Record<PaletteName, PaletteDefinition> = {
+  ink: {
+    label: "Ink",
+    swatches: ["#fbfaf7", "#171512", "#2f6f5e"],
+    css: {
+      "--background": "#fbfaf7",
+      "--foreground": "#171512",
+      "--surface": "#ffffff",
+      "--surface-strong": "#f1eee7",
+      "--muted": "#6f6a60",
+      "--border": "#ded8ca",
+      "--accent": "#2f6f5e",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+  sage: {
+    label: "Sage",
+    swatches: ["#f7faf4", "#172019", "#477260"],
+    css: {
+      "--background": "#f7faf4",
+      "--foreground": "#172019",
+      "--surface": "#ffffff",
+      "--surface-strong": "#e9f0e5",
+      "--muted": "#637064",
+      "--border": "#d4ddcf",
+      "--accent": "#477260",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+  plum: {
+    label: "Plum",
+    swatches: ["#fbf7fa", "#211721", "#7f4f74"],
+    css: {
+      "--background": "#fbf7fa",
+      "--foreground": "#211721",
+      "--surface": "#ffffff",
+      "--surface-strong": "#f0e5ef",
+      "--muted": "#756373",
+      "--border": "#dfd0dc",
+      "--accent": "#7f4f74",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+  amber: {
+    label: "Amber",
+    swatches: ["#fff9ef", "#21190c", "#9a691f"],
+    css: {
+      "--background": "#fff9ef",
+      "--foreground": "#21190c",
+      "--surface": "#ffffff",
+      "--surface-strong": "#f6ebd6",
+      "--muted": "#746854",
+      "--border": "#e7d8bd",
+      "--accent": "#9a691f",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+  blue: {
+    label: "Blue",
+    swatches: ["#f4f8fb", "#111c25", "#356f9f"],
+    css: {
+      "--background": "#f4f8fb",
+      "--foreground": "#111c25",
+      "--surface": "#ffffff",
+      "--surface-strong": "#e4edf4",
+      "--muted": "#5f6e7a",
+      "--border": "#cedbe4",
+      "--accent": "#356f9f",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+  contrast: {
+    label: "High contrast",
+    swatches: ["#ffffff", "#000000", "#005fcc"],
+    css: {
+      "--background": "#ffffff",
+      "--foreground": "#000000",
+      "--surface": "#ffffff",
+      "--surface-strong": "#eeeeee",
+      "--muted": "#333333",
+      "--border": "#111111",
+      "--accent": "#005fcc",
+      "--accent-foreground": "#ffffff",
+    },
+  },
+};

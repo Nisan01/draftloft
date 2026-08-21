@@ -32,9 +32,9 @@ export default function RootLayout({
     >
       <body className="min-h-full">
         <ThemeProvider>
-          <SiteHeader />
+      
           {children}
-          <SiteFooter />
+     
         </ThemeProvider>
       </body>
     </html>

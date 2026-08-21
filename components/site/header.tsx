@@ -1,4 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useRef } from "react";
+
+type siteHeaderProps = {
+  headerRef: React.RefObject<HTMLElement | null>;
+};
 
 const links = [
   ["Read", "/feed"],
@@ -7,9 +14,12 @@ const links = [
   ["About", "/about"],
 ];
 
-export function SiteHeader() {
+export function SiteHeader({headerRef}:siteHeaderProps) {
+
+  
+
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--background)_88%,transparent)] backdrop-blur-xl">
+    <header ref={headerRef} className="fixed top-0 inset-x-0 z-30 border-b border-[#d6c7b1] bg-[#fffaf2]/94 shadow-[0_8px_24px_rgba(47,35,22,0.05)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:px-10">
         <Link className="group flex items-center gap-3" href="/" aria-label="Draftloft home">
           <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-[8px] bg-[#111916] text-[#ecf5c7] shadow-[inset_0_0_0_1px_rgba(236,245,199,0.22)]">

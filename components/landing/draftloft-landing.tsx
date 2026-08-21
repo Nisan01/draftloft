@@ -2,15 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollSmoother } from "gsap/ScrollSmoother";
-import {  useEffect } from "react";
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollSmoother } from "gsap/ScrollSmoother";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SiteHeader } from "../site/header";
+import { SiteFooter } from "../site/footer";
 
-
-gsap.registerPlugin(ScrollTrigger,ScrollSmoother);
+gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 
 type Category = {
   name: string;
@@ -60,10 +60,6 @@ const articleCards = [
 ];
 
 const kickerClass = "text-[0.72rem] font-black uppercase tracking-[0.18em]";
-const primaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-[8px] bg-[#52662f] px-5 font-bold text-[#f8f4e8] shadow-[0_14px_30px_rgba(31,42,26,0.2)] transition-transform duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]";
-const darkButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-[8px] border border-[#f8f4e8]/30 bg-[#f8f4e8]/10 px-[18px] font-bold text-[#f8f4e8] transition-[transform,background-color,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-[#d7ea87]/70 hover:bg-[#d7ea87]/10 active:translate-y-0 active:scale-[0.99]";
 const lightButtonClass =
   "inline-flex min-h-11 w-fit items-center justify-center rounded-[8px] bg-white px-5 font-bold text-slate-900 shadow-[0_18px_42px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]";
 const categoryCardClass =
@@ -73,216 +69,334 @@ const processCardBaseClass =
 const processPositions = ["md:left-[2%] md:top-[4%]", "md:right-[11%] md:top-[16%]", "md:left-[21%] md:top-[49%]", "md:right-[2%] md:bottom-[2%]"];
 
 export function DraftloftLanding() {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
+  const secondSecRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const fourthSecRef = useRef<HTMLElement>(null);
+  const processCardsRef = useRef<HTMLDivElement>(null);
+  const processCards = useRef<HTMLElement[]>([]);
+  const fifthSecRef = useRef<HTMLElement>(null);
 
+  useGSAP(() => {
+  if (
+    !wrapperRef.current ||
+    !contentRef.current ||
+    !headerRef.current ||
+    !secondSecRef.current ||
+    !fourthSecRef.current ||
+    !fifthSecRef.current
+  ) {
+    return;
+  }
 
-  const wrapperRef=useRef(null);
-  const wrapper_contentRef=useRef(null);
+  const smoother = ScrollSmoother.create({
+    content: contentRef.current,
+    effects: true,
+    smooth: 1.5,
+    smoothTouch: 0.1,
+    wrapper: wrapperRef.current,
+  });
 
+  // 1. SECTION 2 → Hide navbar on scroll
+  const section2Timeline = gsap.timeline({
+    scrollTrigger: {
+      trigger: secondSecRef.current,
+      start: "top -20px",
+      end: "top -120px",
+      scrub: true,
+    },
+  });
 
+  section2Timeline
+    .set(headerRef.current, {
+      backgroundColor: "#f7f4ea",
+      borderBottomColor: "transparent",
+      boxShadow: "none",
+    })
+    .to(headerRef.current, {
+      y: -65,
+      duration: 1,
+      ease: "none",
+    });
 
+  // 2. SECTION 4 → Pin cards sequence
+  gsap.set(processCards.current, {
+    y: 100,
+    opacity: 0,
+  });
 
-useGSAP (()=>{
+  const cardsTimeline = gsap.timeline({
+    scrollTrigger: {
+      trigger: processCardsRef.current,
+      start: "top top",
+      end: `+=${processCards.current.length * 500}`,
+      pin: true,
+      pinSpacing: true, // Guarantees proper spacer height calculation
+      scrub: 1,
+      invalidateOnRefresh: true,
+    
+    },
+     
+  });
 
-  ScrollSmoother.create({
-	smooth: 1.5, // how long (in seconds) it takes to "catch up" to the native scroll position
-	effects: true, // looks for data-speed and data-lag attributes on elements
-	smoothTouch: 0.1, // much shorter smoothing time on touch devices (default is NO smoothing on touch devices),
-  wrapper: wrapperRef.current,
-  content: wrapper_contentRef.current,
+  processCards.current.forEach((card, index) => {
+    cardsTimeline.to(
+      card,
+      {
+        y: 0,
+        opacity: 1,
+        duration: 1,
+        ease: "none",
+      },
+      index === 0 ? 0 : "+=0.5"
+    );
+  
+  });
+
+  // 3. SECTION 5 → Show navbar ONLY when Section 5 reaches the top of the viewport
+ScrollTrigger.create({
+  trigger: fifthSecRef.current,
+  start: "top top", // 👈 Ensures cards and section padding are fully scrolled past
+  pinnedContainer: processCardsRef.current, // 👈 Matches the newly pinned element
+  invalidateOnRefresh: true,
+  onToggle: (self) => {
+    if (self.isActive) {
+      gsap.to(headerRef.current, {
+        y: 0,
+        backgroundColor: "rgba(255, 250, 242, 0.94)",
+        borderBottomColor: "#d6c7b1",
+        boxShadow: "0 8px 24px rgba(47,35,22,0.05)",
+        duration: 0.4,
+        overwrite: "auto",
+      });
+    } else if (self.direction === -1) {
+      gsap.to(headerRef.current, {
+        y: -64,
+        duration: 0.3,
+        overwrite: "auto",
+      });
+    }
+  },
 });
 
-}, [])
+  // Force full recalculation of pinning distances
+  ScrollTrigger.refresh();
 
+  return () => {
+    smoother.kill();
+  };
+}, []);
 
   return (
-    <div className="content-wrapper" ref={wrapperRef}>
-    <main className="overflow-hidden bg-[#f7f4ea] text-[#111916]" ref={wrapper_contentRef}>
-      <section className="relative min-h-[100dvh] overflow-hidden bg-[#0b1716] text-[#f8f4e8]">
-        <div className="absolute inset-0 scale-[1.01]">
-          <Image
-            alt="Mountain landscape representing long-form travel publishing"
-            className="object-cover opacity-72"
-            fill
-            priority
-            sizes="100vw"
-            src="https://picsum.photos/seed/draftloft-mountain-editorial/1800/1200"
-          />
-        </div>
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(8,22,21,0.94),rgba(8,22,21,0.55)_42%,rgba(8,22,21,0.18)),linear-gradient(180deg,rgba(8,22,21,0.06),rgba(8,22,21,0.92))]" />
-        <div
-          className="pointer-events-none absolute inset-0 bg-[repeating-radial-gradient(circle_at_17%_23%,rgba(255,255,255,0.05)_0_1px,transparent_1px_4px),repeating-linear-gradient(90deg,rgba(255,255,255,0.018)_0_1px,transparent_1px_13px)] opacity-70"
-          aria-hidden="true"
-        />
-        <div className="absolute right-[9%] top-[17%] hidden h-28 w-28 rotate-6 rounded-[8px] border border-[#dcebb1]/40 md:block" />
-
-        <div className="relative mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-between px-6 py-10 md:px-10 md:py-14">
-          <div className="grid gap-10 md:grid-cols-[70px_1fr]">
-            <aside className="hidden pt-28 md:block">
-              <div className="rotate-180 text-[0.68rem] font-black tracking-[0.32em] text-[#f8f4e8]/60 [writing-mode:vertical-rl]">READ WRITE POST</div>
-            </aside>
-
-            <div className="max-w-5xl pt-20 md:pt-28">
-              <p className={`${kickerClass} text-[#d7ea87]`}>A free publishing house for every category</p>
-              <h1 className="mt-5 max-w-5xl text-[3.5rem] font-black leading-[0.9] tracking-[-0.065em] md:text-[6.4rem] lg:text-[8.1rem]">
-                Write the world into rooms.
-              </h1>
-              <div className="mt-8 grid max-w-4xl gap-6 md:grid-cols-[1fr_0.72fr]">
-                <p className="text-lg leading-8 text-[#d8dfd0]">
-                  Draftloft lets people publish travel guides, IT notes, personal stories,
-                  essays, tutorials, criticism, and journals in one clean, high-value platform.
+    <div>
+      <SiteHeader headerRef={headerRef} />
+      <div className="content-wrapper" ref={wrapperRef}>
+        <main className="overflow-hidden bg-[#f7f4ea] text-[#111916]" ref={contentRef}>
+          <section className="relative overflow-hidden border-b border-[#cbb99e] bg-[#efe3d2]">
+            <div className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl items-stretch lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.78fr)]">
+              <div className="flex flex-col justify-center px-6 py-16 md:px-10 md:py-24 lg:min-h-[calc(100dvh-4rem)] lg:translate-y-6 lg:py-0 lg:pr-20">
+                <p className="text-[0.74rem] font-semibold uppercase tracking-[0.22em] text-[#9a5739]">
+                  Independent publishing, kept quiet
                 </p>
-                <div className="flex flex-wrap content-start gap-3">
-                  <Link className={primaryButtonClass} href="/signup">
+                <h1 className="mt-7 max-w-[700px] text-[3.35rem] font-normal leading-[1.04] text-[#15120e] [font-family:Georgia,serif] md:text-[5.6rem] lg:text-[6.35rem]">
+                  Write where
+                  <br />
+                  reading still
+                  <br />
+                  matters.
+                </h1>
+                <p className="mt-8 max-w-[610px] text-[1.08rem] leading-8 text-[#5c5549] md:text-[1.22rem] md:leading-9">
+                  Draftloft gives essays, field notes, guides, and stories a clean page, a real audience loop, and no unnecessary noise.
+                </p>
+                <div className="mt-10 flex flex-wrap items-center gap-5">
+                  <Link
+                    className="inline-flex min-h-12 items-center justify-center rounded-[8px] bg-[#15120e] px-6 text-sm font-bold text-[#fbf7ef] shadow-[0_18px_42px_rgba(21,18,14,0.18)] transition-transform duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]"
+                    href="/signup"
+                  >
                     Start writing
                   </Link>
-                  <Link className={darkButtonClass} href="/feed">
-                    Explore categories
+                  <Link
+                    className="inline-flex min-h-12 items-center justify-center border-b border-[#15120e] px-1 text-sm font-bold text-[#15120e] transition-colors duration-300 hover:text-[#9a5739]"
+                    href="/feed"
+                  >
+                    Read the feed
                   </Link>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className="grid gap-3 pb-5 md:grid-cols-4">
-            {["Travel", "IT", "Stories", "Culture"].map((item) => (
-              <div className="rounded-[8px] border border-[#f8f4e8]/20 bg-[#f8f4e8]/10 p-4 text-[0.88rem] font-black text-[#f8f4e8]" key={item}>
-                {item}
+              <figure className="relative flex min-h-[520px] items-center px-6 py-12 md:px-10 lg:min-h-[calc(100dvh-4rem)] lg:py-0 lg:pl-4 lg:pr-0">
+                <div className="relative w-full max-w-[460px] translate-y-3 lg:ml-auto lg:translate-y-6">
+                  <div className="absolute -left-5 top-10 hidden h-[72%] w-px bg-[#9a5739]/45 lg:block" />
+                  <div className="relative h-[360px] overflow-hidden rounded-[8px] border border-[#f7efe2] bg-[#241a15] shadow-[0_34px_90px_rgba(58,38,22,0.24)] md:h-[430px] lg:h-[min(58vh,500px)]">
+                    <Image
+                      alt="Writer desk with papers and a quiet editorial workspace"
+                      className="object-cover object-center opacity-90"
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 92vw, 500px"
+                      src="https://picsum.photos/seed/draftloft-quiet-editorial-room/1000/1250"
+                    />
+                    <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(29,20,15,0.02),rgba(29,20,15,0.34))]" />
+                  </div>
+                  <figcaption className="mt-5 flex items-start justify-between gap-5 border-t border-[#cbb99e] pt-4 text-[#2a2119]">
+                    <div>
+                      <p className="text-[0.68rem] font-black uppercase tracking-[0.2em] text-[#9a5739]">Featured room</p>
+                      <p className="mt-2 max-w-[15rem] text-[1.35rem] font-normal leading-[1.16] [font-family:Georgia,serif]">
+                        Essays, guides, notes, stories.
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold text-[#6b5b49]">001</span>
+                  </figcaption>
+                </div>
+              </figure>
+            </div>
+          </section>
+
+          <section ref={secondSecRef} className="bg-[#f7f4ea] px-6 py-24 md:px-10">
+            <div className="mx-auto max-w-7xl">
+              <div className="grid gap-10 md:grid-cols-[0.72fr_1.28fr]">
+                <div>
+                  <p className={`${kickerClass} text-[#5c6c36]`}>Categories</p>
+                  <h2 className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
+                    Post in more than one voice.
+                  </h2>
+                  <p className="mt-7 max-w-md text-lg leading-8 text-[#5b6256]">
+                    A travel story should not feel like an engineering note. Draftloft gives each category enough visual space to become a destination.
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {categories.map((category, index) => (
+                    <article className={`${categoryCardClass} ${index % 2 === 1 ? "md:mt-16" : ""}`} key={category.name}>
+                      <div className="absolute inset-0 scale-[1.04] transition-transform duration-700 ease-out group-hover:scale-[1.08]">
+                        <Image alt={`${category.name} category cover`} className="object-cover" fill sizes="(max-width: 768px) 100vw, 33vw" src={category.image} />
+                      </div>
+                      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,18,17,0.04),rgba(7,18,17,0.78))]" />
+                      <div className="relative mt-auto">
+                        <p className="text-[0.72rem] font-black uppercase tracking-[0.16em] text-[#d7ea87]">{category.count}</p>
+                        <h3 className="mt-2 text-[2.8rem] font-black leading-[0.9] tracking-[-0.06em]">{category.name}</h3>
+                        <span className="mt-3 block max-w-72 leading-[1.55] text-[#f8f4e8]/80">{category.deck}</span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-[#f7f4ea] px-6 py-24 md:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-10 md:grid-cols-[0.72fr_1.28fr]">
-            <div>
-              <p className={`${kickerClass} text-[#5c6c36]`}>Categories</p>
-              <h2 className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
-                Post in more than one voice.
-              </h2>
-              <p className="mt-7 max-w-md text-lg leading-8 text-[#5b6256]">
-                A travel story should not feel like an engineering note. Draftloft gives each
-                category enough visual space to become a destination.
-              </p>
             </div>
+          </section>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {categories.map((category, index) => (
-                <article className={`${categoryCardClass} ${index % 2 === 1 ? "md:mt-16" : ""}`} key={category.name}>
-                  <div className="absolute inset-0 scale-[1.04] transition-transform duration-700 ease-out group-hover:scale-[1.08]">
-                    <Image alt={`${category.name} category cover`} className="object-cover" fill sizes="(max-width: 768px) 100vw, 33vw" src={category.image} />
+          <section className="bg-[#fbfaf5] px-6 py-24 md:px-10">
+            <div className="mx-auto max-w-7xl">
+              <div className="rounded-[28px] border border-[#e4ddcc] bg-white px-6 py-10 shadow-[0_32px_90px_rgba(28,25,18,0.08)] md:px-12">
+                <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+                  <div>
+                    <p className={`${kickerClass} text-[#5c6c36]`}>Reader experience</p>
+                    <h2 className="mt-4 text-4xl font-black leading-[0.98] tracking-[-0.045em] md:text-6xl">
+                      Clean article pages that make people stay.
+                    </h2>
+                    <p className="mt-6 text-lg leading-8 text-[#5b6256]">
+                      Inspired by editorial blog layouts: generous margins, image-led headers, readable width, useful metadata, and zero visual noise around the text.
+                    </p>
                   </div>
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,18,17,0.04),rgba(7,18,17,0.78))]" />
-                  <div className="relative mt-auto">
-                    <p className="text-[0.72rem] font-black uppercase tracking-[0.16em] text-[#d7ea87]">{category.count}</p>
-                    <h3 className="mt-2 text-[2.8rem] font-black leading-[0.9] tracking-[-0.06em]">{category.name}</h3>
-                    <span className="mt-3 block max-w-72 leading-[1.55] text-[#f8f4e8]/80">{category.deck}</span>
-                  </div>
-                </article>
-              ))}
+                  <article className="rounded-[22px] border border-[#ebe4d5] bg-[#fffdf7] p-6 text-[#111916] shadow-[0_24px_80px_rgba(38,31,20,0.08)] md:p-12">
+                    <div className="mb-8 flex items-center justify-between text-xs font-bold uppercase text-[#71805c]">
+                      <span>Travel guide</span>
+                      <span>Aug 24</span>
+                    </div>
+                    <h3 className="max-w-2xl text-[clamp(2rem,4vw,4.4rem)] font-black leading-[0.96] tracking-[-0.06em]">
+                      The quiet guide to walking a city before it wakes up
+                    </h3>
+                    <div className="relative mt-6 aspect-[16/7] overflow-hidden rounded-[18px]">
+                      <Image alt="City and sky article cover" className="object-cover" fill sizes="(max-width: 1024px) 100vw, 55vw" src="https://picsum.photos/seed/draftloft-city-guide/1200/620" />
+                    </div>
+                    <p className="mt-6 max-w-3xl text-[1.05rem] leading-[1.8] text-[#5b6256]">
+                      The best travel writing starts with attention. Draftloft gives every piece a quiet frame, a clear title, and a place for the reader to return.
+                    </p>
+                  </article>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <section className="bg-[#fbfaf5] px-6 py-24 md:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="rounded-[28px] border border-[#e4ddcc] bg-white px-6 py-10 shadow-[0_32px_90px_rgba(28,25,18,0.08)] md:px-12">
-            <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-              <div>
-                <p className={`${kickerClass} text-[#5c6c36]`}>Reader experience</p>
-                <h2 className="mt-4 text-4xl font-black leading-[0.98] tracking-[-0.045em] md:text-6xl">
-                  Clean article pages that make people stay.
+          <section
+            ref={fourthSecRef}
+            className="relative overflow-hidden bg-[#0b0d0c] px-6 py-24 text-[#f5f2e8] md:px-10"
+          >
+            <div
+              className="absolute inset-0 bg-[repeating-linear-gradient(108deg,rgba(248,244,232,0.08)_0_1px,transparent_1px_24px),radial-gradient(circle_at_20%_15%,rgba(183,207,98,0.18),transparent_30%)]"
+              aria-hidden="true"
+            />
+
+            <div className="relative mx-auto max-w-7xl">
+              <div className="mb-10">
+                <p className={`${kickerClass} text-[#d7ea87]`}>How it works</p>
+                <h2 className="mt-4 max-w-4xl text-5xl font-black leading-[0.95] tracking-[-0.055em] md:text-7xl">
+                  From idea to post without losing the original spark.
                 </h2>
-                <p className="mt-6 text-lg leading-8 text-[#5b6256]">
-                  Inspired by editorial blog layouts: generous margins, image-led headers,
-                  readable width, useful metadata, and zero visual noise around the text.
-                </p>
               </div>
-              <article className="rounded-[22px] border border-[#ebe4d5] bg-[#fffdf7] p-6 text-[#111916] shadow-[0_24px_80px_rgba(38,31,20,0.08)] md:p-12">
-                <div className="mb-8 flex items-center justify-between text-xs font-bold uppercase text-[#71805c]">
-                  <span>Travel guide</span>
-                  <span>Aug 24</span>
+
+              <div ref={processCardsRef} className="relative min-h-[100vh]">
+                {process.map(([number, title, body], index) => (
+                  <article
+                    ref={(el) => {
+                      if (el) processCards.current[index] = el;
+                    }}
+                    className={`${processCardBaseClass} ${processPositions[index]}`}
+                    key={title}
+                  >
+                    <span className="text-[0.72rem] font-black tracking-[0.18em] text-[#687343]">
+                      {number}
+                    </span>
+                    <h3 className="mt-5 text-[1.65rem] font-black leading-[0.98] tracking-[-0.04em]">
+                      {title}
+                    </h3>
+                    <p className="mt-4 leading-[1.65] text-[#566052]">{body}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section ref={fifthSecRef} className="bg-[#f7f4ea] px-6 py-24 md:px-10">
+            <div className="mx-auto max-w-7xl">
+              <div className="grid gap-2 md:grid-cols-[0.7fr_1.3fr]">
+                <div>
+                  <p className={`${kickerClass} text-[#5c6c36]`}>Latest rooms</p>
+                  <h2 className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
+                    A front page with range.
+                  </h2>
                 </div>
-                <h3 className="max-w-2xl text-[clamp(2rem,4vw,4.4rem)] font-black leading-[0.96] tracking-[-0.06em]">
-                  The quiet guide to walking a city before it wakes up
-                </h3>
-                <div className="relative mt-6 aspect-[16/7] overflow-hidden rounded-[18px]">
-                  <Image alt="City and sky article cover" className="object-cover" fill sizes="(max-width: 1024px) 100vw, 55vw" src="https://picsum.photos/seed/draftloft-city-guide/1200/620" />
+                <div className="grid gap-5 md:grid-cols-3">
+                  {articleCards.map(([tag, title, image]) => (
+                    <article className="border-t border-[#d8d1c2] pt-4 transition-transform duration-500 ease-out hover:-translate-y-1" key={title}>
+                      <div className="relative aspect-[4/5] overflow-hidden rounded-[8px]">
+                        <Image alt={`${tag} article cover`} className="object-cover transition duration-500 hover:scale-105" fill sizes="(max-width: 768px) 100vw, 25vw" src={image} />
+                      </div>
+                      <p className="mt-4 text-[0.72rem] font-black uppercase tracking-[0.18em] text-[#63713e]">{tag}</p>
+                      <h3 className="mt-2 text-2xl font-black leading-[1.05] tracking-[-0.04em] text-[#111916]">{title}</h3>
+                    </article>
+                  ))}
                 </div>
-                <p className="mt-6 max-w-3xl text-[1.05rem] leading-[1.8] text-[#5b6256]">
-                  The best travel writing starts with attention. Draftloft gives every piece
-                  a quiet frame, a clear title, and a place for the reader to return.
-                </p>
-              </article>
+              </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <section className="relative overflow-hidden bg-[#0b0d0c] px-6 py-24 text-[#f5f2e8] md:px-10">
-        <div
-          className="absolute inset-0 bg-[repeating-linear-gradient(108deg,rgba(248,244,232,0.08)_0_1px,transparent_1px_24px),radial-gradient(circle_at_20%_15%,rgba(183,207,98,0.18),transparent_30%)]"
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto max-w-7xl">
-          <div>
-            <p className={`${kickerClass} text-[#d7ea87]`}>How it works</p>
-            <h2 className="mt-4 max-w-4xl text-5xl font-black leading-[0.95] tracking-[-0.055em] md:text-7xl">
-              From idea to post without losing the original spark.
-            </h2>
-          </div>
-          <div className="relative mt-14 min-h-[720px] md:min-h-[640px]">
-            {process.map(([number, title, body], index) => (
-              <article className={`${processCardBaseClass} ${processPositions[index]}`} key={title}>
-                <span className="text-[0.72rem] font-black tracking-[0.18em] text-[#687343]">{number}</span>
-                <h3 className="mt-5 text-[1.65rem] font-black leading-[0.98] tracking-[-0.04em]">{title}</h3>
-                <p className="mt-4 leading-[1.65] text-[#566052]">{body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-[#f7f4ea] px-6 py-24 md:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 md:grid-cols-[0.7fr_1.3fr]">
-            <div>
-              <p className={`${kickerClass} text-[#5c6c36]`}>Latest rooms</p>
-              <h2 className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
-                A front page with range.
-              </h2>
+          <section className="bg-[#101815] px-6 py-20 text-[#f7f4ea] md:px-10">
+            <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p className={`${kickerClass} text-[#d7ea87]`}>Free for people</p>
+                <h2 className="mt-4 max-w-4xl text-5xl font-black leading-[0.95] tracking-[-0.055em] md:text-7xl">
+                  Write, read, react, save, follow. No pricing wall.
+                </h2>
+              </div>
+              <Link className={lightButtonClass} href="/signup">
+                Join Draftloft
+              </Link>
             </div>
-            <div className="grid gap-5 md:grid-cols-3">
-              {articleCards.map(([tag, title, image]) => (
-                <article className="border-t border-[#d8d1c2] pt-4 transition-transform duration-500 ease-out hover:-translate-y-1" key={title}>
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-[8px]">
-                    <Image alt={`${tag} article cover`} className="object-cover transition duration-500 hover:scale-105" fill sizes="(max-width: 768px) 100vw, 25vw" src={image} />
-                  </div>
-                  <p className="mt-4 text-[0.72rem] font-black uppercase tracking-[0.18em] text-[#63713e]">{tag}</p>
-                  <h3 className="mt-2 text-2xl font-black leading-[1.05] tracking-[-0.04em] text-[#111916]">{title}</h3>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-[#101815] px-6 py-20 text-[#f7f4ea] md:px-10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className={`${kickerClass} text-[#d7ea87]`}>Free for people</p>
-            <h2 className="mt-4 max-w-4xl text-5xl font-black leading-[0.95] tracking-[-0.055em] md:text-7xl">
-              Write, read, react, save, follow. No pricing wall.
-            </h2>
-          </div>
-          <Link className={lightButtonClass} href="/signup">
-            Join Draftloft
-          </Link>
-        </div>
-      </section>
-    </main>
+          </section>
+        </main>
+      </div>
+      <SiteFooter />
     </div>
   );
 }

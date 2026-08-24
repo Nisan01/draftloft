@@ -10,7 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SiteHeader } from "../site/header";
 import { SiteFooter } from "../site/footer";
 
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
 
 type Category = {
   name: string;
@@ -60,13 +60,10 @@ const articleCards = [
 ];
 
 const kickerClass = "text-[0.72rem] font-black uppercase tracking-[0.18em]";
-const lightButtonClass =
-  "inline-flex min-h-11 w-fit items-center justify-center rounded-[8px] bg-white px-5 font-bold text-slate-900 shadow-[0_18px_42px_rgba(255,255,255,0.16)] transition-transform duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99]";
 const categoryCardClass =
   "group relative flex min-h-[360px] origin-center overflow-hidden rounded-[8px] border border-[#111916]/10 p-5 text-[#f8f4e8] shadow-[0_28px_70px_rgba(38,31,20,0.16)] transition-transform duration-500 ease-out hover:-translate-y-1 md:min-h-[420px]";
 const processCardBaseClass =
-  "relative mb-4 w-full rounded-[18px] border border-[#f8f4e8]/20 bg-[#f8f4e8] p-[1.4rem] text-[#111916] shadow-[0_30px_90px_rgba(0,0,0,0.36)] transition-transform duration-500 ease-out hover:-translate-y-1 md:absolute md:mb-0 md:w-[min(100%,360px)]";
-const processPositions = ["md:left-[2%] md:top-[4%]", "md:right-[11%] md:top-[16%]", "md:left-[21%] md:top-[49%]", "md:right-[2%] md:bottom-[2%]"];
+  "relative min-h-[260px] rounded-[18px] border border-[#f8f4e8]/20 bg-[#f8f4e8] p-[1.4rem] text-[#111916] shadow-[0_30px_90px_rgba(0,0,0,0.26)] transition-transform duration-500 ease-out hover:-translate-y-1";
 
 export function DraftloftLanding() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -79,114 +76,171 @@ export function DraftloftLanding() {
   const fifthSecRef = useRef<HTMLElement>(null);
 
   useGSAP(() => {
-  if (
-    !wrapperRef.current ||
-    !contentRef.current ||
-    !headerRef.current ||
-    !secondSecRef.current ||
-    !fourthSecRef.current ||
-    !fifthSecRef.current
-  ) {
-    return;
-  }
+    if (
+      !wrapperRef.current ||
+      !contentRef.current ||
+      !headerRef.current ||
+      !secondSecRef.current ||
+      !fourthSecRef.current ||
+      !processCardsRef.current ||
+      !fifthSecRef.current
+    ) {
+      return;
+    }
 
-  const smoother = ScrollSmoother.create({
-    content: contentRef.current,
-    effects: true,
-    smooth: 1.5,
-    smoothTouch: 0.1,
-    wrapper: wrapperRef.current,
-  });
-
-  // 1. SECTION 2 → Hide navbar on scroll
-  const section2Timeline = gsap.timeline({
-    scrollTrigger: {
-      trigger: secondSecRef.current,
-      start: "top -20px",
-      end: "top -120px",
-      scrub: true,
-    },
-  });
-
-  section2Timeline
-    .set(headerRef.current, {
-      backgroundColor: "#f7f4ea",
-      borderBottomColor: "transparent",
-      boxShadow: "none",
-    })
-    .to(headerRef.current, {
-      y: -65,
-      duration: 1,
-      ease: "none",
+    const smoother = ScrollSmoother.create({
+      content: contentRef.current,
+      effects: true,
+      smooth: 1.5,
+      smoothTouch: 0.1,
+      wrapper: wrapperRef.current,
     });
 
-  // 2. SECTION 4 → Pin cards sequence
-  gsap.set(processCards.current, {
-    y: 100,
-    opacity: 0,
-  });
+    const section2Timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: secondSecRef.current,
+        start: "top -20px",
+        end: "top -120px",
+        scrub: true,
+      },
+    });
 
-  const cardsTimeline = gsap.timeline({
-    scrollTrigger: {
-      trigger: processCardsRef.current,
-      start: "top top",
-      end: `+=${processCards.current.length * 500}`,
-      pin: true,
-      pinSpacing: true, // Guarantees proper spacer height calculation
-      scrub: 1,
-      invalidateOnRefresh: true,
-    
-    },
-     
-  });
-
-  processCards.current.forEach((card, index) => {
-    cardsTimeline.to(
-      card,
-      {
-        y: 0,
-        opacity: 1,
+    section2Timeline
+      .set(headerRef.current, {
+        backgroundColor: "#f7f4ea",
+        borderBottomColor: "transparent",
+        boxShadow: "none",
+      })
+      .to(headerRef.current, {
+        y: -65,
         duration: 1,
         ease: "none",
+      });
+
+    const processTimeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: fourthSecRef.current,
+        start: "top 82%",
+        end: "top 2%",
+        scrub: 2.35,
+        invalidateOnRefresh: true,
       },
-      index === 0 ? 0 : "+=0.5"
-    );
-  
-  });
+      defaults: {
+        ease: "none",
+      },
+    });
 
-  // 3. SECTION 5 → Show navbar ONLY when Section 5 reaches the top of the viewport
-ScrollTrigger.create({
-  trigger: fifthSecRef.current,
-  start: "top top", // 👈 Ensures cards and section padding are fully scrolled past
-  pinnedContainer: processCardsRef.current, // 👈 Matches the newly pinned element
-  invalidateOnRefresh: true,
-  onToggle: (self) => {
-    if (self.isActive) {
-      gsap.to(headerRef.current, {
-        y: 0,
-        backgroundColor: "rgba(255, 250, 242, 0.94)",
-        borderBottomColor: "#d6c7b1",
-        boxShadow: "0 8px 24px rgba(47,35,22,0.05)",
-        duration: 0.4,
-        overwrite: "auto",
-      });
-    } else if (self.direction === -1) {
-      gsap.to(headerRef.current, {
-        y: -64,
-        duration: 0.3,
-        overwrite: "auto",
-      });
-    }
-  },
-});
+    processCards.current.forEach((card, index) => {
+      processTimeline.fromTo(
+        card,
+        {
+          autoAlpha: 0,
+          y: 46,
+          scale: 0.88,
+          rotation: [-7, 5.5, -4.5, 6][index] ?? 0,
+          transformOrigin: "50% 70%",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          duration: 1.08,
+        },
+        index * 0.76,
+      );
+    });
 
-  // Force full recalculation of pinning distances
-  ScrollTrigger.refresh();
+    ScrollTrigger.create({
+      trigger: fifthSecRef.current,
+      start: "top top",
+      invalidateOnRefresh: true,
+      onToggle: (self) => {
+        if (self.isActive) {
+          gsap.to(headerRef.current, {
+            y: 0,
+            backgroundColor: "rgba(255, 250, 242, 0.94)",
+            borderBottomColor: "#d6c7b1",
+            boxShadow: "0 8px 24px rgba(47,35,22,0.05)",
+            duration: 0.4,
+            overwrite: "auto",
+          });
+        } else if (self.direction === -1) {
+          gsap.to(headerRef.current, {
+            y: -64,
+            duration: 0.3,
+            overwrite: "auto",
+          });
+        }
+      },
+    });
 
-  return () => {
-    smoother.kill();
-  };
-}, []);
+    const latestCards = gsap.utils.toArray<HTMLElement>("[data-latest-card]", fifthSecRef.current);
+    const latestImages = gsap.utils.toArray<HTMLElement>("[data-latest-image]", fifthSecRef.current);
+    const latestMedia = gsap.utils.toArray<HTMLElement>("[data-latest-media]", fifthSecRef.current);
+    const latestCopy = fifthSecRef.current.querySelectorAll("[data-latest-copy]");
+    const latestMeta = fifthSecRef.current.querySelectorAll("[data-latest-meta]");
+    const latestDistance = gsap.utils.clamp(58, 96, window.innerWidth * 0.07);
+    const latestTimeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: fifthSecRef.current,
+        start: "top 84%",
+        end: "top 14%",
+        scrub: 1.9,
+        invalidateOnRefresh: true,
+      },
+      defaults: {
+        ease: "none",
+      },
+    });
+
+    latestTimeline
+      .fromTo(latestCopy, { autoAlpha: 0, y: latestDistance * 0.45 }, { autoAlpha: 1, y: 0, stagger: 0.14, duration: 0.8 })
+      .fromTo(
+        latestCards,
+        {
+          autoAlpha: 0,
+          y: latestDistance,
+          x: (index) => [-72, 0, 72][index] ?? 0,
+          rotation: (index) => [-5, 3.5, -4][index] ?? 0,
+          scale: 0.9,
+          transformOrigin: "50% 70%",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          x: 0,
+          rotation: 0,
+          scale: 1,
+          stagger: 0.34,
+          duration: 1.4,
+        },
+        "cards",
+      )
+      .fromTo(
+        latestMedia,
+        { clipPath: "inset(12% 10% 12% 10%)" },
+        { clipPath: "inset(0% 0% 0% 0%)", stagger: 0.34, duration: 1.4 },
+        "cards",
+      )
+      .fromTo(
+        latestImages,
+        {
+          scale: 1.18,
+          rotation: (index) => [3.5, -3, 2.5][index] ?? 0,
+          transformOrigin: "50% 50%",
+        },
+        { scale: 1, rotation: 0, stagger: 0.34, duration: 1.4 },
+        "cards",
+      )
+      .fromTo(latestMeta, { autoAlpha: 0, y: 44 }, { autoAlpha: 1, y: 0, stagger: 0.18, duration: 0.8 }, ">-0.35");
+
+    ScrollTrigger.refresh();
+
+    return () => {
+      smoother.kill();
+    };
+  }, []);
 
   return (
     <div>
@@ -335,13 +389,13 @@ ScrollTrigger.create({
                 </h2>
               </div>
 
-              <div ref={processCardsRef} className="relative min-h-[100vh]">
+              <div ref={processCardsRef} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 {process.map(([number, title, body], index) => (
                   <article
                     ref={(el) => {
                       if (el) processCards.current[index] = el;
                     }}
-                    className={`${processCardBaseClass} ${processPositions[index]}`}
+                    className={processCardBaseClass}
                     key={title}
                   >
                     <span className="text-[0.72rem] font-black tracking-[0.18em] text-[#687343]">
@@ -357,46 +411,56 @@ ScrollTrigger.create({
             </div>
           </section>
 
-          <section ref={fifthSecRef} className="bg-[#f7f4ea] px-6 py-24 md:px-10">
+          <section ref={fifthSecRef} className="relative overflow-hidden bg-[#f7f4ea] px-6 py-24 md:px-10 md:py-32">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#52662f]/35 to-transparent"
+              aria-hidden="true"
+            />
             <div className="mx-auto max-w-7xl">
-              <div className="grid gap-2 md:grid-cols-[0.7fr_1.3fr]">
+              <div className="grid gap-10 md:grid-cols-[0.72fr_1.28fr]">
                 <div>
-                  <p className={`${kickerClass} text-[#5c6c36]`}>Latest rooms</p>
-                  <h2 className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
+                  <p data-latest-copy className={`${kickerClass} text-[#5c6c36]`}>Latest rooms</p>
+                  <h2 data-latest-copy className="mt-4 text-5xl font-black leading-[0.94] tracking-[-0.055em] md:text-7xl">
                     A front page with range.
                   </h2>
+                  <p data-latest-copy className="mt-7 max-w-md text-lg leading-8 text-[#5b6256]">
+                    Editorial cards enter like a curated shelf: one story at a time, with enough motion to guide attention without slowing the reader down.
+                  </p>
                 </div>
                 <div className="grid gap-5 md:grid-cols-3">
-                  {articleCards.map(([tag, title, image]) => (
-                    <article className="border-t border-[#d8d1c2] pt-4 transition-transform duration-500 ease-out hover:-translate-y-1" key={title}>
-                      <div className="relative aspect-[4/5] overflow-hidden rounded-[8px]">
-                        <Image alt={`${tag} article cover`} className="object-cover transition duration-500 hover:scale-105" fill sizes="(max-width: 768px) 100vw, 25vw" src={image} />
+                  {articleCards.map(([tag, title, image], index) => (
+                    <article
+                      className={`${index === 1 ? "md:mt-10" : index === 2 ? "md:mt-20" : ""} group border-t border-[#d8d1c2] pt-4 will-change-transform`}
+                      data-latest-card
+                      key={title}
+                    >
+                      <div
+                        className="relative aspect-[4/5] overflow-hidden rounded-[8px] bg-[#e3dccd] shadow-[0_24px_70px_rgba(38,31,20,0.13)] will-change-transform"
+                        data-latest-media
+                      >
+                        <Image
+                          alt={`${tag} article cover`}
+                          className="object-cover will-change-transform"
+                          data-latest-image
+                          fill
+                          sizes="(max-width: 768px) 100vw, 25vw"
+                          src={image}
+                        />
+                        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(17,25,22,0),rgba(17,25,22,0.24))]" />
                       </div>
-                      <p className="mt-4 text-[0.72rem] font-black uppercase tracking-[0.18em] text-[#63713e]">{tag}</p>
-                      <h3 className="mt-2 text-2xl font-black leading-[1.05] tracking-[-0.04em] text-[#111916]">{title}</h3>
+                      <div data-latest-meta>
+                        <p className="mt-4 text-[0.72rem] font-black uppercase tracking-[0.18em] text-[#63713e]">{tag}</p>
+                        <h3 className="mt-2 text-[clamp(1.45rem,2vw,2rem)] font-black leading-[1.05] tracking-[-0.04em] text-[#111916]">{title}</h3>
+                      </div>
                     </article>
                   ))}
                 </div>
               </div>
             </div>
           </section>
-
-          <section className="bg-[#101815] px-6 py-20 text-[#f7f4ea] md:px-10">
-            <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className={`${kickerClass} text-[#d7ea87]`}>Free for people</p>
-                <h2 className="mt-4 max-w-4xl text-5xl font-black leading-[0.95] tracking-[-0.055em] md:text-7xl">
-                  Write, read, react, save, follow. No pricing wall.
-                </h2>
-              </div>
-              <Link className={lightButtonClass} href="/signup">
-                Join Draftloft
-              </Link>
-            </div>
-          </section>
+          <SiteFooter />
         </main>
       </div>
-      <SiteFooter />
     </div>
   );
 }

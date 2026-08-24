@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
 
 type siteHeaderProps = {
   headerRef: React.RefObject<HTMLElement | null>;

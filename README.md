@@ -122,4 +122,4 @@ Note: the current schema is still a starter `users` table. The full product sche
 
 ## Requirements Reference
 
-The complete product requirements, permission matrix, end-to-end flows, non-functional requirements, and build phases are documented in [`app-requirements.md`](app-requirements.md).
+The living product requirements document — including the color-palette audit, design decisions, phased work plan, and AI handoff instructions — is [`PRD.md`](PRD.md). Start there for any UI/color work. (An older `app-requirements.md` link was removed because that file never existed in this repository.)

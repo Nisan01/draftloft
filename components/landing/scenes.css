@@ -1,0 +1,598 @@
+/* ==========================================================================
+   Draftloft landing — WebGL layers and the notebook desk.
+   Loaded after landing.css and uses its tokens. Scoped to .landing.
+   ========================================================================== */
+
+/* ---- Stacked layouts (small screens, reduced motion): the hero reads first.
+   In the pinned desktop scene both sections are absolutely placed, so order is moot. ---- */
+.story {
+  display: flex;
+  flex-direction: column;
+}
+.story .hero {
+  order: -1;
+}
+
+/* while the scene is being measured nothing may be mid-transition (see draftloft-landing.tsx) */
+.landing.is-measuring,
+.landing.is-measuring *,
+.landing.is-measuring *::before,
+.landing.is-measuring *::after {
+  transition: none !important;
+}
+
+/* ScrollTrigger measures pin spacers synchronously. The app-wide reduced-motion rule
+   (globals.css) gives every element a 0.01ms transition on `all`, which makes spacer
+   padding lag a frame and throws every later pin off. Pins never transition. */
+.landing .pin-spacer,
+.landing [data-story],
+.landing [data-book-stage] {
+  transition: none !important;
+}
+
+/* ---- Hero stencil: the headline cut out of the paper ---- */
+
+/* until the stencil is built (fonts loading, or reduced motion) the hero is plain paper */
+.hero {
+  background: var(--paper);
+}
+.hero-photo,
+.hero-stencil {
+  display: none;
+}
+.story.has-stencil .hero {
+  z-index: 4;
+  background: transparent;
+}
+.story.has-stencil .hero-photo,
+.story.has-stencil .hero-stencil {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.story.has-stencil .hero-photo {
+  z-index: 2;
+  overflow: hidden;
+  background: #39432a;
+}
+.hero-photo__img {
+  position: absolute;
+  inset: -6%;
+  background: url("https://images.unsplash.com/photo-1457369804613-52c61a468e7d?auto=format&fit=crop&w=2400&q=80") center / cover;
+  filter: grayscale(1) contrast(1.15) brightness(0.92);
+  will-change: transform;
+}
+/* toned into the house olive: ink-dark in the shadows, paper-warm in the highlights */
+.story.has-stencil .hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #6f7d50, #3d472b 70%);
+  mix-blend-mode: multiply;
+}
+.story.has-stencil .hero-stencil {
+  --cut-shadow: 1;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  /* the paper has thickness: it casts a short shadow into each cut letter */
+  filter: drop-shadow(0 calc(4px * var(--cut-shadow)) calc(6px * var(--cut-shadow)) rgba(24, 20, 8, calc(0.45 * var(--cut-shadow))));
+}
+/* room for the descenders of "page." above the paragraph, at every size */
+.landing .hero-title {
+  padding-bottom: 0.1em;
+}
+.landing .hero-lede {
+  margin-top: clamp(1.75rem, 3.6vh, 2.75rem);
+}
+/* the live h1 stays for selection and screen readers; the stencil draws it */
+.story.has-stencil .hero-title,
+.story.has-stencil .hero-title em {
+  color: transparent;
+}
+.story.has-stencil .hero-title::selection,
+.story.has-stencil .hero-title em::selection {
+  color: transparent;
+  background: rgba(139, 154, 110, 0.35);
+}
+/* inked headline in section 02: letters animate, words never break */
+.ink-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.ink-word [data-char] {
+  display: inline-block;
+}
+
+/* Small screens: the scene is pinned here too, so section 02 compacts to one screen. */
+@media (max-width: 899px) {
+  .landing.is-motion .story.has-stencil {
+    height: 100svh;
+    min-height: 560px;
+    overflow: hidden;
+  }
+  .landing.is-motion .story.has-stencil .hero,
+  .landing.is-motion .story.has-stencil .reveal {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+  }
+  .landing.is-motion .story.has-stencil .hero {
+    padding: 6.5rem 1.5rem 2rem;
+  }
+  .landing.is-motion .story.has-stencil .hero-stencil {
+    filter: none; /* full-screen filters are costly on phones */
+  }
+  .landing.is-motion .story.has-stencil .reveal__inner {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4.75rem 1.25rem 1.5rem;
+  }
+  .landing.is-motion .story.has-stencil .reveal__head h2 {
+    font-size: clamp(1.7rem, 7vw, 2.4rem);
+  }
+  .landing.is-motion .story.has-stencil .cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1rem 1rem;
+    margin-top: 1.4rem;
+  }
+  .landing.is-motion .story.has-stencil .col {
+    padding-top: 0.75rem;
+  }
+  .landing.is-motion .story.has-stencil .col__title {
+    font-size: 1.12rem;
+  }
+  .landing.is-motion .story.has-stencil .col__text {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .landing.is-motion .story.has-stencil .col__ghost {
+    font-size: 3.2rem;
+  }
+  .landing.is-motion .story.has-stencil .reveal__cap {
+    display: none;
+  }
+  .landing.is-motion .story.has-stencil .col__cta {
+    margin-top: 0.6rem;
+  }
+}
+
+.book-perspective {
+  position: relative;
+}
+.book-gl {
+  display: none;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.book-section.has-gl .book-gl {
+  display: block;
+}
+.book-section.has-gl .book {
+  visibility: hidden;
+}
+.book-hud {
+  gap: 1.5rem;
+}
+.book-hud__now {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.book-hud [data-counter] {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.book-hud__now [data-book-now] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.book-section.has-gl .book-hud__now [data-book-now] {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--ink);
+}
+.book-hud__link[hidden] {
+  display: none;
+}
+
+/* ---- Section 04: notebooks on the desk ---- */
+
+.works {
+  position: relative;
+  z-index: 2;
+  overflow: clip;
+  background: linear-gradient(180deg, var(--beige), #e3d9c9 60%, #ddd2c0);
+}
+.works::before {
+  /* the desk surface: a fine fibre, nothing that tiles */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/paper/speckle.webp") center / 520px;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.works__in {
+  position: relative;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 7rem 1.5rem 8rem;
+}
+.works__head {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 34rem;
+}
+.works__head h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2.6rem, 6vw, 5rem);
+  font-weight: 450;
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+}
+.works__head h2 em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--olive-deep);
+}
+.works__head p {
+  margin: 0;
+  max-width: 28rem;
+  font-size: 1.02rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.works__desk {
+  display: grid;
+  gap: 4.5rem;
+  margin: 4.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nb {
+  --cover-w: min(78vw, 22rem);
+  position: relative;
+}
+.nb__link {
+  display: grid;
+  gap: 1.6rem;
+  color: inherit;
+  outline: none;
+}
+.nb__obj {
+  position: relative;
+  width: var(--cover-w);
+  aspect-ratio: 0.74;
+  perspective: 1600px;
+  transform-style: preserve-3d;
+}
+/* the tilt lives on a wrapper: the scroll timeline owns the object's own transform */
+.nb__tilt {
+  width: fit-content;
+  rotate: var(--tilt);
+}
+
+/* stacked paper under the cover; its edges show at the fore-edge and the foot */
+.nb__pages i {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 5px 5px 2px;
+  background: #f3ede1;
+  box-shadow: inset -1px 0 0 rgba(60, 46, 20, 0.12);
+}
+.nb__pages i:nth-child(1) {
+  translate: 7px 6px;
+  background: #e9e1d1;
+}
+.nb__pages i:nth-child(2) {
+  translate: 4.5px 4px;
+  background: #efe8da;
+}
+.nb__pages i:nth-child(3) {
+  translate: 2px 2px;
+}
+
+.nb__shadow {
+  position: absolute;
+  inset: 4% -4% -5% 2%;
+  border-radius: 8px;
+  background: rgba(46, 34, 14, 0.3);
+  filter: blur(18px);
+  translate: 10px 16px;
+  transition:
+    translate 700ms var(--ease),
+    opacity 700ms var(--ease),
+    filter 700ms var(--ease);
+}
+.nb__inside {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 12% 11%;
+  border-radius: 2px 5px 5px 2px;
+  background: #f7f2e8 url("/paper/speckle.webp") center / 420px;
+  box-shadow: inset 14px 0 18px -12px rgba(60, 44, 18, 0.28);
+}
+.nb__inside-tag {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--olive-deep);
+}
+.nb__inside p {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.02rem;
+  line-height: 1.45;
+  color: #3a3a2c;
+}
+.nb__rule {
+  display: block;
+  height: 1px;
+  background: rgba(35, 37, 28, 0.16);
+}
+.nb__rule--short {
+  width: 55%;
+}
+
+.nb__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 9% 9% 8%;
+  border-radius: 3px 7px 7px 3px;
+  transform-origin: 0 50%;
+  transform: rotateY(0deg);
+  transition: transform 900ms var(--ease);
+  backface-visibility: hidden;
+  box-shadow:
+    inset 5px 0 0 rgba(0, 0, 0, 0.12),
+    inset 7px 0 6px -3px rgba(255, 255, 255, 0.18),
+    0 1px 1px rgba(40, 30, 10, 0.18),
+    0 6px 14px -6px rgba(40, 30, 10, 0.35);
+}
+.nb__cover--olive {
+  background: #6d7a52 url("/paper/cover-olive.webp") center / 260px;
+  color: #eef0e2;
+}
+.nb__cover--kraft {
+  background: #b89a70 url("/paper/kraft.webp") center / cover;
+  color: #2a2418;
+}
+.nb__cover--cream {
+  background: #efe7d8 url("/paper/speckle.webp") center / 380px;
+  color: var(--ink);
+}
+.nb__photo {
+  position: relative;
+  flex: 1;
+  border: 6px solid #f8f4ec;
+  border-bottom-width: 20px;
+  background: #e6dfcd;
+  box-shadow: 0 3px 8px rgba(30, 22, 8, 0.28);
+  rotate: calc(var(--tilt) * -0.6);
+}
+.nb__photo img {
+  filter: saturate(0.78) sepia(0.1);
+}
+.nb__tape {
+  position: absolute;
+  z-index: 1;
+  width: 3.6rem;
+  height: 1.1rem;
+  background: rgba(236, 226, 200, 0.82);
+  box-shadow: 0 1px 2px rgba(40, 30, 10, 0.14);
+}
+.nb__tape--a {
+  top: -0.7rem;
+  left: -1rem;
+  rotate: -32deg;
+}
+.nb__tape--b {
+  right: -1rem;
+  bottom: -0.4rem;
+  rotate: -28deg;
+}
+.nb__label {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.1rem;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.nb__band {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  right: 5%;
+  width: 9px;
+  background: linear-gradient(90deg, #1f2117, #383b2a 45%, #1c1e15);
+  box-shadow: 2px 0 4px rgba(0, 0, 0, 0.25);
+}
+
+.nb__meta {
+  display: grid;
+  gap: 0.55rem;
+  max-width: 24rem;
+}
+.nb__meta h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.nb__meta p {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.nb__read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--olive-deep);
+}
+.nb__read svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  transition: translate 500ms var(--ease);
+}
+
+/* picking it up: the object rises off the desk and the cover swings open on its spine */
+@media (hover: hover) {
+  .nb__link:hover .nb__cover {
+    transform: rotateY(-34deg);
+  }
+  .nb__link:hover .nb__shadow {
+    translate: 22px 30px;
+    opacity: 0.75;
+    filter: blur(26px);
+  }
+  .nb__link:hover .nb__read svg {
+    translate: 4px 0;
+  }
+}
+.nb__link:focus-visible .nb__cover {
+  transform: rotateY(-34deg);
+}
+.nb__link:focus-visible .nb__meta h3 {
+  text-decoration: underline;
+  text-decoration-color: var(--olive);
+  text-underline-offset: 0.18em;
+}
+
+@media (min-width: 900px) {
+  .works__in {
+    padding: 9rem clamp(2rem, 5vw, 5rem) 11rem;
+  }
+  /* objects set down on a desk, not a row of cards: different sizes, heights and overlaps */
+  .works__desk {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin-top: -6rem;
+  }
+  .nb--1 {
+    --cover-w: min(30vw, 27rem);
+    grid-column: 1 / span 5;
+    margin-top: 11rem;
+  }
+  .nb--2 {
+    --cover-w: min(19vw, 17rem);
+    grid-column: 6 / span 3;
+    margin-top: 3rem;
+  }
+  .nb--3 {
+    --cover-w: min(19vw, 17rem);
+    grid-column: 10 / span 3;
+    margin-top: 27rem;
+  }
+  .nb--2 .nb__meta,
+  .nb--3 .nb__meta {
+    max-width: 18rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb__cover,
+  .nb__shadow,
+  .nb__read svg {
+    transition: none;
+  }
+}
+
+/* in-page navigation glides; pin spacers are real height, so anchors land correctly */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* reduced motion on wide screens: the stacked hero keeps the same gutter as the rest of the page */
+@media (min-width: 900px) {
+  .landing:not(.is-motion) .hero {
+    padding-inline: clamp(2rem, 7vw, 8rem);
+  }
+}
+
+/* ==========================================================================
+   Section 02 — deep olive ink. The zoom ends inside the olive-toned photograph,
+   so the page it opens onto continues that colour, with light type on it.
+   No image: a fine, seamless grain (SVG noise) gives the surface its tooth.
+   ========================================================================== */
+
+.landing .reveal {
+  --ink-bg: #2f3823;
+  --ink-text: #f3eee3;
+  --ink-muted: rgba(243, 238, 227, 0.72);
+  --ink-accent: #c3cf9f;
+  background: var(--ink-bg);
+  color: var(--ink-text);
+}
+.landing .reveal__bg {
+  background:
+    radial-gradient(70% 60% at 50% 35%, rgba(196, 210, 150, 0.16), transparent 70%),
+    radial-gradient(120% 90% at 50% 120%, rgba(10, 14, 6, 0.55), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 0.9 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(170deg, #3a4529, #2a3220 70%);
+}
+.landing .reveal .kicker,
+.landing .reveal .col__num {
+  color: var(--ink-accent);
+}
+.landing .reveal__head h2,
+.landing .reveal .col__title {
+  color: var(--ink-text);
+}
+.landing .reveal .col {
+  border-top-color: rgba(243, 238, 227, 0.24);
+}
+.landing .reveal .col__text,
+.landing .reveal__cap {
+  color: var(--ink-muted);
+}
+.landing .reveal .col__ghost {
+  color: rgba(195, 207, 159, 0.12);
+}
+.landing .reveal .cta__label {
+  color: var(--ink-text);
+}
+.landing .reveal ::selection {
+  background: rgba(195, 207, 159, 0.4);
+  color: #fff;
+}
+/* the torn lip on the book was part of the torn-paper look; the sections now meet cleanly */
+.landing .book-lip {
+  display: none;
+}

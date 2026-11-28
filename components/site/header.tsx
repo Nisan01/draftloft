@@ -1,50 +1,118 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowIcon } from "./arrow-icon";
 
-type siteHeaderProps = {
-  headerRef: React.RefObject<HTMLElement | null>;
+type SiteHeaderProps = {
+  /** The landing page toggles `is-scrolled` on this once the hero is left. */
+  headerRef?: React.RefObject<HTMLElement | null>;
 };
 
 const links = [
+  ["Work", "/#works"],
   ["Read", "/feed"],
   ["Write", "/write"],
   ["Writers", "/writers"],
   ["About", "/about"],
-];
+] as const;
 
-export function SiteHeader({headerRef}:siteHeaderProps) {
+function Brand() {
+  return (
+    <Link className="nav__brand" href="/" aria-label="Draftloft home">
+      <span className="nav__mark">
+        <svg viewBox="0 0 24 24" className="logo-mark" fill="none" aria-hidden="true">
+          <path d="M5 5.5h14M5 12h9M5 18.5h14" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" pathLength="1" />
+          <path d="M17.5 8.5 21 12l-3.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+        </svg>
+      </span>
+      <span className="nav__word">
+        Draft<span className="font-display-italic">loft</span>
+      </span>
+    </Link>
+  );
+}
 
-  
+/**
+ * Minimal top navigation: brand left, links centred, one action right.
+ * Transparent over the hero paper, a quiet solid bar once the page moves.
+ * Below 820px the links fold into a full-page menu.
+ */
+export function SiteHeader({ headerRef }: SiteHeaderProps) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   return (
-    <header ref={headerRef} className="fixed top-0 inset-x-0 z-30 border-b border-[#d6c7b1] bg-[#fffaf2]/94 shadow-[0_8px_24px_rgba(47,35,22,0.05)] backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 md:px-10">
-        <Link className="group flex items-center gap-3" href="/" aria-label="Draftloft home">
-          <span className="relative grid h-9 w-9 place-items-center overflow-hidden rounded-[8px] bg-[#111916] text-[#ecf5c7] shadow-[inset_0_0_0_1px_rgba(236,245,199,0.22)]">
-            <span className="absolute h-14 w-px rotate-45 bg-[#b7cf62]/70" />
-            <span className="relative text-sm font-black tracking-[-0.08em]">DL</span>
-          </span>
-          <span className="text-xl font-black tracking-[-0.055em] text-[var(--foreground)]">
-            Draft<span className="font-medium italic">loft</span>
-          </span>
-        </Link>
-        <nav className="hidden items-center gap-6 text-sm font-medium text-[var(--muted)] md:flex">
-          {links.map(([label, href]) => (
-            <Link className="transition hover:text-[var(--foreground)]" href={href} key={href}>
-              {label}
+    <>
+      <header className={`nav ${open ? "is-open" : ""}`} ref={headerRef}>
+        <div className="nav__in">
+          <Brand />
+
+          <nav className="nav__links" aria-label="Primary">
+            <ul>
+              {links.map(([label, href]) => (
+                <li key={href}>
+                  <Link href={href}>{label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="nav__end">
+            <Link className="cta cta--accent cta--solid nav__cta" href="/signup">
+              <span className="cta__label">Start writing</span>
+              <span className="cta__mark">
+                <ArrowIcon />
+              </span>
             </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link className="button-secondary hidden md:inline-flex" href="/login">
-            Log in
-          </Link>
-          <Link className="button-primary" href="/signup">
-            Join free
+            <button
+              aria-controls="landing-menu"
+              aria-expanded={open}
+              className="nav__menu"
+              onClick={() => setOpen((v) => !v)}
+              type="button"
+            >
+              {open ? "Close" : "Menu"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {open && (
+        <div className="menu-sheet" id="landing-menu" role="dialog" aria-modal="true" aria-label="Menu">
+          <nav aria-label="Menu">
+            <ul>
+              {links.map(([label, href], i) => (
+                <li key={href}>
+                  <Link href={href} onClick={() => setOpen(false)}>
+                    <span className="menu-sheet__n">0{i + 1}</span>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <Link className="cta cta--accent cta--solid" href="/signup" onClick={() => setOpen(false)}>
+            <span className="cta__label">Start writing</span>
+            <span className="cta__mark">
+              <ArrowIcon />
+            </span>
           </Link>
         </div>
-      </div>
-    </header>
+      )}
+    </>
   );
 }

@@ -9,8 +9,14 @@
   --border: #ded6c6;
   --accent: #52662f;
   --accent-foreground: #f8f4e8;
-  --primary: #111916;
-  --secondary: #b7cf62;
+
+  /* Landing tokens (D3) */
+  --hero-surface: #efe3d2;
+  --accent-soft: #485a28;
+  --highlight: #d7ea87;
+  --inverse-bg: #0b0d0c;
+  --inverse-fg: #f5f2e8;
+  --inverse-border: #24332b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,8 +29,13 @@
     --border: #344237;
     --accent: #b7cf62;
     --accent-foreground: #101815;
-    --primary: #f7f4ea;
-    --secondary: #b7cf62;
+
+    --hero-surface: #18211c;
+    --accent-soft: #b7cf62;
+    --highlight: #d7ea87;
+    --inverse-bg: #070a08;
+    --inverse-fg: #f5f2e8;
+    --inverse-border: #24332b;
   }
 }
 
@@ -42,39 +53,156 @@ select {
   outline-color: var(--accent);
 }
 
-.button-primary {
+/* ---------- Typography ---------- */
+
+.font-display {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 0;
+}
+
+.font-display-italic {
+  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-variation-settings: "opsz" 72, "SOFT" 0, "WONK" 1;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* ---------- Editorial CTAs (P11 / D12) ---------- */
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--foreground);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.cta__label {
+  position: relative;
+}
+
+.cta__label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta:hover .cta__label::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.cta__mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 1px solid var(--accent);
+  border-radius: 9999px;
+  color: var(--accent);
+  transition:
+    background-color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta__mark svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.cta:hover .cta__mark {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  transform: translateX(2px);
+}
+
+.cta:hover .cta__mark svg {
+  transform: translate(2px, -2px);
+}
+
+.cta--accent {
+  color: var(--accent);
+}
+
+.cta--inverse {
+  color: var(--inverse-fg);
+}
+
+.cta--inverse .cta__mark {
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+
+.cta--inverse:hover .cta__mark {
+  background: var(--highlight);
+  color: var(--inverse-bg);
+}
+
+/* ---------- Buttons used by routes outside the landing page ---------- */
+
+.button-primary,
+.button-secondary,
+.button-on-dark,
+.button-dark-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-foreground);
   min-height: 44px;
+  border-radius: 8px;
   padding: 0 20px;
   font-weight: 650;
-  box-shadow: 0 14px 30px rgba(31, 42, 26, 0.2);
   transition:
     transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    background 260ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: 0 14px 30px rgba(31, 42, 26, 0.2);
 }
 
 .button-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   border: 1px solid var(--border);
-  border-radius: 8px;
   background: var(--surface);
   color: var(--foreground);
-  min-height: 44px;
-  padding: 0 18px;
-  font-weight: 650;
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
-  transition:
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.button-on-dark {
+  width: fit-content;
+  background: var(--inverse-fg);
+  color: var(--inverse-bg);
+  box-shadow: 0 18px 42px rgba(255, 255, 255, 0.12);
+}
+
+.button-dark-secondary {
+  border: 1px solid color-mix(in srgb, var(--inverse-fg) 30%, transparent);
+  background: color-mix(in srgb, var(--inverse-fg) 8%, transparent);
+  color: var(--inverse-fg);
+}
+
+.button-dark-secondary:hover {
+  border-color: var(--highlight);
+  background: color-mix(in srgb, var(--highlight) 10%, transparent);
 }
 
 .button-primary:hover,
@@ -91,43 +219,33 @@ select {
   transform: translateY(0) scale(0.99);
 }
 
-.button-on-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  min-height: 44px;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #0f172a;
-  padding: 0 20px;
-  font-weight: 700;
-  box-shadow: 0 18px 42px rgba(255, 255, 255, 0.16);
-  transition:
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1);
+/* ---------- Texture + gradient effects ---------- */
+
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.035;
 }
 
-.button-dark-secondary {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(248, 244, 232, 0.3);
-  border-radius: 8px;
-  background: rgba(248, 244, 232, 0.08);
-  color: #f8f4e8;
-  padding: 0 18px;
-  font-weight: 700;
-  transition:
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    background 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+.grain--dark {
+  mix-blend-mode: screen;
+  opacity: 0.05;
 }
 
-.button-dark-secondary:hover {
-  border-color: rgba(215, 234, 135, 0.7);
-  background: rgba(215, 234, 135, 0.1);
+.logo-mark path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: logo-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.logo-mark path:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+@keyframes logo-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

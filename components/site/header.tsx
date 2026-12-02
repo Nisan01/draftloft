@@ -10,7 +10,7 @@ type SiteHeaderProps = {
 };
 
 const links = [
-  ["Explore", "/feed"],
+  ["Explore", "/explore"],
   ["Rooms", "/tags"],
   ["Account", "/login"],
 ] as const;

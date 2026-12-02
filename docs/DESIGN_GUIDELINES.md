@@ -88,6 +88,7 @@ Rules:
 | Shelf | Realistic oak case with a brass **Draftloft** nameplate on the crown; books slide out on hover. |
 | Footer | Logo, "Back to top", copyright. No footer link list. |
 | Logo | Clicking it scrolls smoothly to the top on the landing page. |
+| Explore | Pinboard layout: masonry cards ending in an even row of four; feature story shown as a framed print (paper mat, fine ink rule), no glass; pinned notes on the board. No 3D. |
 | Images | Self-hosted in `public/rooms/` (from Pixabay). Credits are listed in `content.ts`. |
 
 ## 7. Accessibility

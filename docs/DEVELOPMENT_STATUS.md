@@ -63,9 +63,14 @@ database and uploads are not wired yet.
 | 2026-12-02 | Discover: reading-mode cards; "Essays" renamed (Fiction / Memoir) | Show the distinguishing feature; "Essays" sounds boring |
 | 2026-12-02 | Room icons that bounce on photos | Owner request |
 | 2026-12-02 | Logo / Back to top scroll to top | Owner request |
+| 2026-12-02 | Explore page prototypes at `/explore?v=a|b|c` (Mosaic, Pinboard, Index); header Explore now links to `/explore` | Owner to pick one layout; no 3D, GSAP fades only |
+| 2026-12-02 | Explore: kept Pinboard only; last four cards form an equal-height row; frosted glass panel with olive inner rule on the feature story; smooth note hover/press | Owner choice; ragged masonry end felt uneven. Glass is an owner-approved exception for this panel only |
+| 2026-12-02 | Explore board: six fixed tiled layouts (`components/explore/layouts.ts`), Surprise me shuffles stories + layout; feature story uses the Framed print style (owner choice); hover lift driven by GSAP (CSS transitions are zeroed by the global reduced-motion rule); Back to top works | Masonry left gaps above the closing row; owner's OS has animation effects off |
 | 2026-12-02 | Docs moved into `docs/` (PRD, PRODUCT, SKILLS + new design/status docs) | Make the project easy to pick up |
 
 ## 5. Known issues and follow-ups
+
+- Explore (`components/explore/`): Pinboard layout with dummy stories. Story links point to `/articles/<slug>`, which has no data for these dummy slugs yet.
 
 - Room links (`/tags/technology`, …) show only articles carrying those tags; they look empty until
   content uses them.

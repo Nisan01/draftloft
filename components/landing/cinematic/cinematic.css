@@ -1,0 +1,880 @@
+/* ==========================================================================
+   Draftloft — the loft journey. Loaded after landing.css and uses its tokens.
+   Two modes on .landing:
+     .is-cine   sticky viewport, WebGL loft behind five choreographed layers
+     .is-still  (and the no-JS default) the same five scenes as a plain page
+   ========================================================================== */
+
+.landing {
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --mono: var(--font-geist-mono), ui-monospace, monospace;
+  --hair: rgba(55, 55, 47, 0.18);
+  --ink-soft: #57574b;
+}
+
+/* ---------- Type system ---------- */
+
+.landing .display {
+  font-family: var(--display);
+  font-weight: 340;
+  font-optical-sizing: auto;
+  font-variation-settings: "SOFT" 30, "WONK" 0;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.landing .display em {
+  font-style: italic;
+  font-weight: inherit;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  color: var(--olive-deep);
+  letter-spacing: -0.02em;
+}
+
+.hero-title {
+  font-size: clamp(3.1rem, 8.4vw, 9.6rem);
+  margin: 0;
+}
+.hero-title__line {
+  display: block;
+  /* each line is its own mask for the entrance */
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  padding: 0.04em 0.06em 0.1em 0;
+  margin-bottom: -0.1em;
+  will-change: transform;
+}
+.hero-title .char {
+  will-change: transform;
+}
+
+.scene-title {
+  font-size: clamp(2.4rem, 4.8vw, 5rem);
+  margin: 0.9rem 0 0;
+}
+.final-title {
+  font-size: clamp(3rem, 7.4vw, 8.4rem);
+  margin: 0.9rem 0 0;
+  max-width: 12ch;
+}
+.split-line {
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.25rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.eyebrow__n {
+  color: var(--olive-deep);
+}
+
+.lede {
+  max-width: 34ch;
+  margin: 1.5rem 0 0;
+  font-size: clamp(1.02rem, 1.25vw, 1.2rem);
+  line-height: 1.55;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+.lede--small {
+  font-size: 0.95rem;
+  max-width: 32ch;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.75rem;
+  margin-top: 2.25rem;
+}
+
+/* ---------- Layout ---------- */
+
+.journey {
+  position: relative;
+}
+.journey__gl {
+  display: none;
+}
+
+.scene {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 100svh;
+  padding: 7.5rem var(--gutter) 4rem;
+}
+.scene__col {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 40rem;
+}
+
+/* ---------- Header: the logo lines up with each scene's "01" ---------- */
+
+.landing .nav .nav__in {
+  max-width: none;
+  padding-inline: var(--gutter);
+}
+.landing .foot {
+  padding-inline: var(--gutter);
+}
+
+/* ---------- Scene 02: read your way ---------- */
+
+.feature {
+  margin-top: 1.4rem;
+  max-width: 30rem;
+}
+.feature__label {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--olive-deep);
+}
+.feature__text {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.feature__modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.feature__modes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.6rem 0.28rem 0.32rem;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: var(--m-bg);
+  font-size: 0.72rem;
+  color: var(--ink);
+}
+.feature__modes li span {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--m-accent);
+  box-shadow: inset 0 0 0 2px var(--m-bg);
+}
+
+/* Each story card is rendered in its own reading mode. */
+.reads {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 28rem;
+}
+.landing.is-cine .reads > .read {
+  grid-area: 1 / 1;
+}
+.read {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.15rem 1.25rem 1.1rem;
+  border-radius: 16px;
+  background: var(--m-bg);
+  color: var(--m-fg);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 24px 40px -28px rgba(30, 28, 20, 0.45),
+    0 0 0 1px rgba(30, 28, 20, 0.07);
+  overflow: hidden;
+}
+.read__kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--m-muted);
+}
+.read__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--m-accent);
+  font-weight: 600;
+}
+.read__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.read__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  opacity: 0.35;
+}
+.read__dots i.is-on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--m-bg), 0 0 0 3px var(--m-accent);
+}
+.read__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 1.8vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--m-fg);
+  text-wrap: balance;
+}
+.read__title--small {
+  font-size: 0.95rem;
+  color: var(--m-muted);
+}
+.read__caption {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  font-style: italic;
+  line-height: 1.45;
+  color: var(--m-muted);
+}
+
+/* Amber: warm paper with a tooth to it, and a small tipped-in photograph. */
+.read--amber {
+  background-color: var(--m-bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 0% 0%, rgba(255, 236, 200, 0.9), transparent 60%);
+}
+.read__row {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.read__thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--beige);
+  box-shadow: 0 6px 14px -8px rgba(60, 40, 10, 0.6);
+  transform: rotate(-2.5deg);
+  outline: 4px solid #fff;
+}
+.read__thumb img {
+  object-fit: cover;
+}
+
+/* High contrast: no ornament, big type, the accent does the work. */
+.read--contrast {
+  border: 2px solid #000;
+  box-shadow: 8px 8px 0 #000;
+}
+.read__quote {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--m-fg);
+}
+.read--contrast .read__quote::before {
+  content: "";
+  display: block;
+  width: 2.5rem;
+  height: 5px;
+  margin-bottom: 0.8rem;
+  background: var(--m-accent);
+}
+
+/* Plum: a colour wash and a drop cap, fading where "Read more" takes over. */
+.read--plum {
+  background: linear-gradient(160deg, #f6e9f2, var(--m-bg) 55%);
+}
+.read__excerpt {
+  margin: 0;
+  max-height: 7.4em;
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--m-fg);
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent);
+  mask-image: linear-gradient(180deg, #000 50%, transparent);
+}
+.read__excerpt::first-letter {
+  float: left;
+  margin: 0.06em 0.12em 0 0;
+  font-size: 3.4em;
+  line-height: 0.82;
+  font-weight: 500;
+  color: var(--m-accent);
+}
+
+.read__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.1rem 0 0;
+  font-size: 0.82rem;
+  color: var(--m-muted);
+}
+.read__foot em {
+  font-family: var(--display);
+  color: var(--m-fg);
+}
+.read__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--m-accent);
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: #fff;
+  transition: transform 300ms var(--ease), filter 300ms var(--ease);
+}
+.read__more svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  transition: transform 300ms var(--ease);
+}
+.read__more:hover,
+.read__more:focus-visible {
+  filter: brightness(1.1);
+}
+.read__more:hover svg {
+  transform: translate(2px, -2px);
+}
+
+/* ---------- Scene 03: rooms ---------- */
+
+.rooms {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--hair);
+}
+.room {
+  border-bottom: 1px solid var(--hair);
+}
+.room__link {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  color: var(--ink);
+}
+.room__n {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+.room__name {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 2.6vw, 2.5rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  transform-origin: left center;
+  transition:
+    font-weight 600ms var(--ease),
+    color 500ms var(--ease),
+    transform 600ms var(--ease);
+}
+.room__link:hover .room__name {
+  color: var(--room);
+}
+.room__line {
+  margin: 0 0 0.8rem 2.1rem;
+  max-width: 34ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ---------- Scene 04: writing steps ---------- */
+
+.steps {
+  display: grid;
+  gap: 0.25rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--display);
+  font-size: clamp(1.25rem, 1.9vw, 1.75rem);
+  font-weight: 340;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  transition:
+    color 400ms var(--ease),
+    opacity 400ms var(--ease);
+}
+.step__n {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--olive-deep);
+}
+
+.draft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: rgba(251, 248, 243, 0.8);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  transition:
+    background-color 400ms var(--ease),
+    color 400ms var(--ease),
+    border-color 400ms var(--ease);
+}
+.draft-chip__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #c9b79c;
+  transition: background-color 400ms var(--ease);
+}
+.draft-chip.is-published {
+  background: var(--olive-deep);
+  border-color: var(--olive-deep);
+  color: var(--paper);
+}
+.draft-chip.is-published .draft-chip__dot {
+  background: #d7ea87;
+}
+
+/* ---------- Drawn shelf (still mode only) ---------- */
+
+.shelf-art {
+  display: none;
+}
+
+/* ==========================================================================
+   Still mode (and the default before JS): a calm, complete page.
+   ========================================================================== */
+
+.landing:not(.is-cine) .scene--hero,
+.landing:not(.is-cine) .scene--final {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+.landing:not(.is-cine) .scene--discover,
+.landing:not(.is-cine) .scene--write {
+  background: var(--beige);
+}
+.landing:not(.is-cine) .shelf-art {
+  display: grid;
+  gap: 0;
+  padding: 0 0.5rem;
+  border: 10px solid #e6dccb;
+  border-top-width: 12px;
+  background: var(--olive-deep);
+  border-radius: 4px;
+  box-shadow: 0 40px 60px -30px rgba(55, 55, 47, 0.45);
+}
+.shelf-art__row {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 11rem;
+  padding-top: 1rem;
+  border-bottom: 10px solid #e6dccb;
+}
+.shelf-art__row span {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset -3px 0 0 rgba(0, 0, 0, 0.12);
+}
+
+/* ==========================================================================
+   Cinematic mode
+   ========================================================================== */
+
+.landing.is-cine .journey {
+  height: calc((var(--units, 9) + 1) * 100svh);
+}
+.landing.is-cine .journey__viewport {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--paper);
+}
+.landing.is-cine .journey__gl {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease);
+}
+.landing.has-world .journey__gl {
+  opacity: 1;
+}
+.landing.is-cine .scene {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.landing.is-cine .scene.is-live {
+  visibility: visible;
+}
+.landing.is-cine .scene.is-live .scene__col {
+  pointer-events: auto;
+}
+.landing.is-cine .scene__col {
+  max-width: min(40rem, 46vw);
+}
+.landing.is-cine .scene--hero .scene__col {
+  max-width: min(46rem, 52vw);
+}
+
+
+/* Rooms: the room the camera is facing is set large, heavy and in its own colour. */
+.landing.is-cine .room__line {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  opacity: 0;
+  transition:
+    grid-template-rows 500ms var(--ease),
+    opacity 400ms var(--ease),
+    margin 500ms var(--ease);
+  overflow: hidden;
+  height: 0;
+}
+.landing.is-cine .room.is-active .room__line {
+  height: auto;
+  opacity: 1;
+  margin-bottom: 0.8rem;
+}
+.landing.is-cine .room__name {
+  color: rgba(55, 55, 47, 0.38);
+}
+.landing.is-cine .room.is-active .room__name {
+  color: var(--ink);
+  font-weight: 560;
+  font-style: italic;
+  transform: scale(1.18);
+}
+.landing.is-cine .room.is-active .room__n {
+  color: var(--room);
+}
+
+/* Writing: the step the notebook is on is ink; finished steps are ticked off. */
+.landing.is-cine .step {
+  opacity: 0.32;
+}
+.landing.is-cine .step.is-active {
+  opacity: 1;
+  font-style: italic;
+}
+.landing.is-cine .step.is-done {
+  opacity: 0.6;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--olive);
+}
+
+/* ---------- Phones and small tablets ---------- */
+
+@media (max-width: 819px) {
+  .landing:not(.is-cine) .scene--hero,
+  .landing:not(.is-cine) .scene--final {
+    grid-template-columns: 1fr;
+  }
+  .scene {
+    padding: 6.5rem var(--gutter) 3rem;
+  }
+  .lede {
+    margin-top: 1.1rem;
+  }
+  .actions {
+    margin-top: 1.5rem;
+  }
+
+  .landing.is-cine .scene {
+    align-items: flex-end;
+    padding: 5.5rem var(--gutter) 1.5rem;
+  }
+  .landing.is-cine .scene--hero {
+    align-items: flex-start;
+  }
+  .landing.is-cine .scene__col,
+  .landing.is-cine .scene--hero .scene__col {
+    max-width: 100%;
+  }
+  /* Over the 3D, copy sits on a sheet of paper so it always reads. */
+  .landing.is-cine .scene:not(.scene--hero) .scene__col {
+    padding: 1.25rem 1.25rem 1.4rem;
+    border-radius: 18px;
+    background: rgba(247, 242, 235, 0.92);
+    box-shadow: 0 18px 40px -24px rgba(55, 55, 47, 0.35);
+  }
+  .landing.is-cine .scene-title {
+    font-size: clamp(2rem, 8.6vw, 2.6rem);
+  }
+  .landing.is-cine .final-title {
+    font-size: clamp(2.6rem, 11vw, 3.6rem);
+  }
+  .landing.is-cine .reads {
+    margin-top: 0.9rem;
+  }
+  .landing.is-cine .read {
+    gap: 0.55rem;
+    padding: 0.9rem 1rem;
+  }
+  .landing.is-cine .read__title {
+    font-size: 1.1rem;
+  }
+  .landing.is-cine .read__quote {
+    font-size: 1.15rem;
+  }
+  .landing.is-cine .read__excerpt {
+    max-height: 4.6em;
+    font-size: 0.92rem;
+  }
+  .landing.is-cine .read__row {
+    grid-template-columns: 56px 1fr;
+  }
+  .landing.is-cine .read__caption,
+  .landing.is-cine .feature__text,
+  .landing.is-cine .feature__modes,
+  .landing.is-cine .scene--write .lede--small {
+    display: none;
+  }
+  .landing.is-cine .feature {
+    margin-top: 0.6rem;
+  }
+  .landing.is-cine .rooms {
+    margin-top: 1rem;
+  }
+  .landing.is-cine .room__name {
+    font-size: 1.35rem;
+  }
+  .landing.is-cine .room__link {
+    padding: 0.4rem 0;
+  }
+  .landing.is-cine .room__line {
+    margin-left: 0;
+  }
+  .landing.is-cine .steps {
+    margin-top: 1rem;
+  }
+  .landing.is-cine .draft-chip {
+    margin-top: 1rem;
+  }
+}
+
+/* ==========================================================================
+   Scene 03: Room galleries (page only, no WebGL)
+   ========================================================================== */
+
+.gallery {
+  display: none;
+}
+.landing.is-cine .gallery {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  right: 4%;
+  top: 15%;
+  bottom: 9%;
+  pointer-events: none;
+  perspective: 1200px;
+}
+.landing.has-world .journey__gl {
+  transition: opacity 0.2s linear;
+}
+.gallery__set {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.gallery__shot {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--beige);
+  box-shadow:
+    0 30px 50px -28px rgba(55, 55, 47, 0.55),
+    0 4px 10px rgba(55, 55, 47, 0.08);
+  will-change: transform, clip-path;
+}
+.gallery__shot img {
+  object-fit: cover;
+}
+.gallery__shot--0 { left: 4%; top: 8%; width: 52%; height: 72%; }
+.gallery__shot--1 { right: 2%; top: 0; width: 38%; height: 46%; }
+.gallery__shot--2 { right: 8%; bottom: 0; width: 40%; height: 44%; }
+.gallery__tag {
+  position: absolute;
+  left: 4%;
+  bottom: 4%;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 8px 18px -10px rgba(55, 55, 47, 0.5);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--room);
+}
+
+/* Room icons: perched on the photos' top edges, bobbing like they have weight. */
+.gallery__icon {
+  position: absolute;
+  z-index: 3;
+  width: 88px;
+  height: 88px;
+  margin-top: -78px; /* stands on the edge rather than floating above it */
+}
+.gallery__icon--a {
+  left: 30%;
+  top: 8%;
+}
+.gallery__icon--a.is-walker {
+  width: 78px;
+  height: 88px;
+}
+.gallery__icon--b {
+  right: 12%;
+  top: 0;
+}
+.gallery__bob {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 6px 6px rgba(40, 30, 15, 0.28));
+  animation: icon-bob 1.6s cubic-bezier(0.33, 0, 0.66, 1) infinite;
+  transform-origin: 50% 100%;
+}
+.gallery__icon--b .gallery__bob {
+  animation-delay: -0.8s;
+}
+.gallery__bob svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gallery__contact {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -4px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(20, 15, 5, 0.35);
+  filter: blur(2.5px);
+  animation: icon-contact 1.6s cubic-bezier(0.33, 0, 0.66, 1) infinite;
+}
+.gallery__icon--b .gallery__contact {
+  animation-delay: -0.8s;
+}
+@keyframes icon-bob {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
+  12% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-16px) scale(0.98, 1.02); }
+  88% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes icon-contact {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.6); opacity: 0.45; }
+}
+/* The hiker walks instead of bouncing: a short step bob and swinging legs. */
+.is-walker .gallery__bob {
+  animation: hike-step 0.5s ease-in-out infinite;
+}
+.is-walker .gallery__contact {
+  animation: none;
+}
+.hike-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: hike-leg 0.5s ease-in-out infinite alternate;
+}
+.hike-leg--back {
+  animation-direction: alternate-reverse;
+}
+@keyframes hike-step {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes hike-leg {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+.steam {
+  animation: steam 2s ease-in-out infinite;
+}
+@keyframes steam {
+  0%, 100% { opacity: 0.2; transform: translateY(2px); }
+  50% { opacity: 0.9; transform: translateY(-2px); }
+}
+
+@media (max-width: 819px) {
+  .landing.is-cine .gallery {
+    left: 5%;
+    right: 5%;
+    top: 12%;
+    bottom: auto;
+    height: 38%;
+  }
+  .gallery__tag {
+    display: none;
+  }
+  .gallery__icon {
+    width: 46px;
+    height: 46px;
+    margin-top: -40px;
+  }
+}

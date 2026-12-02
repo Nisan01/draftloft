@@ -1,111 +1,246 @@
-# Draftloft
+# Draft Loft
 
-Draftloft is a free, distraction-free publishing platform for readers, writers, and admins. It is designed as a Medium-style writing product with cleaner reading, role-based publishing, article engagement, moderation tools, and a future production backend powered by Next.js, Neon Postgres, Drizzle ORM, NextAuth, and UploadThing.
+**A place to discover stories, explore ideas, and publish your own.**
 
-> Status: currently working as a Next.js front-end/product scaffold with sample data. Core routes, layouts, reader/writer/admin screens, and placeholder server actions are in place. Real authentication, persistence, UploadThing media handling, and the full Drizzle schema are still in progress.
+Draft Loft is a free, distraction-free reading and publishing platform for readers, writers, and creators. Inspired by the simplicity of Medium, it brings together thoughtful storytelling, topic-based communities called **Rooms**, and a clean writing experience.
 
-## What Works Now
+Whether you're discovering something interesting, exploring a topic you love, or sharing an idea of your own, Draft Loft gives your stories a place to belong.
 
-| Area | Current state |
-| --- | --- |
-| Landing page | Working Draftloft home experience |
-| Feed and discovery pages | Working with sample article data |
-| Article reader | Working route, reader layout, reactions UI, comments UI |
-| Writer editor | Working editor shell and publishing form UI |
-| Dashboard | Working route structure for drafts, articles, analytics, and settings |
-| Admin panel | Working route structure for metrics, moderation, users, tags, featured content, and announcements |
-| Search API | Working against local mock article data |
-| Theme/preferences UI | Working front-end components |
-| Auth | Placeholder implementation; NextAuth is not wired yet |
-| Database | Drizzle config exists; schema is still a starter table |
-| Uploads | UploadThing route is a placeholder |
+---
 
-## Product Model
+## The Idea Behind Draft Loft
 
-Draftloft has three user roles:
+Draft Loft is built around three simple experiences:
+
+### 1. Discover Stories
+
+Explore interesting articles, personal experiences, creative ideas, and perspectives from different writers.
+
+- Discover featured and trending stories.
+- Browse recently published articles.
+- Find interesting writers and their publications.
+- Search for stories that match your interests.
+- Enjoy a clean, distraction-free reading experience.
+
+### 2. Explore Rooms
+
+Rooms are topic-based spaces where readers can discover writing around their interests.
+
+Explore different subjects, find relevant stories, and connect with ideas from different perspectives.
+
+Examples of Rooms:
+
+- Technology
+- Travel
+- Creativity
+- Lifestyle
+- Personal Development
+- Culture
+
+Each Room brings related stories together, making discovery more meaningful.
+
+### 3. Write and Publish
+
+Every reader has a story worth sharing.
+
+Draft Loft provides a writing experience where users can:
+
+- Create and manage drafts.
+- Write and edit articles.
+- Add titles, cover images, and descriptions.
+- Organize stories using tags.
+- Publish their writing.
+- Manage their published articles.
+
+Writing is not restricted to a separate creator account. Any registered reader can become a writer by publishing their first story.
+
+---
+
+## The Reading Experience
+
+Reading should feel comfortable, personal, and distraction-free.
+
+Draft Loft aims to provide a customizable reading environment with:
+
+- Clean article layouts and typography.
+- Reading preferences and theme palettes.
+- Book-inspired reading modes.
+- Adjustable reading appearance.
+- Bookmarks and reading progress.
+- Highlights and article interactions.
+
+The long-term vision includes a **Digital Bookshelf**, giving readers a personal place to revisit saved stories and continue their reading journey.
+
+---
+
+## How Draft Loft Works
+
+1. **Discover:** Visitors explore stories, writers, tags, and topics.
+2. **Read:** Users can read articles and personalize their reading experience.
+3. **Engage:** Signed-in readers can react, comment, highlight, bookmark, and follow writers.
+4. **Write:** Any registered user can start writing and save drafts.
+5. **Publish:** On their first successful publication, a reader is automatically upgraded to the writer role.
+6. **Explore further:** Published articles become discoverable through feeds, writer profiles, search, and topic-based Rooms.
+7. **Moderate:** Administrators manage platform content, reports, users, tags, and featured stories.
+
+---
+
+## User Roles
+
+Draft Loft follows a role-based product model.
 
 | Capability | Reader | Writer | Admin |
 | --- | :---: | :---: | :---: |
 | Read articles | Yes | Yes | Yes |
-| Comment, react, highlight, bookmark, follow | Yes | Yes | Yes |
-| Create, edit, and publish own articles | No | Yes | Yes |
+| Comment and react | Yes | Yes | Yes |
+| Highlight and bookmark | Yes | Yes | Yes |
+| Follow writers | Yes | Yes | Yes |
+| Create and edit own articles | No | Yes | Yes |
+| Publish articles | No | Yes | Yes |
 | Upload article images | No | Yes | Yes |
+| Manage own articles | No | Yes | Yes |
 | Moderate reported content | No | No | Yes |
-| Manage roles and bans | No | No | Yes |
-| Curate featured content | No | No | Yes |
+| Manage users and roles | No | No | Yes |
+| Manage tags and featured content | No | No | Yes |
 | View platform analytics | No | Own articles | Platform-wide |
 
-New users start as readers. The intended production flow is that a reader becomes a writer automatically after their first successful publish.
+**Account progression:** New users start as Readers. After their first successful publication, they are automatically upgraded to Writers.
 
-## How The App Works
+---
 
-1. A visitor lands on the public homepage and can browse featured writing, writers, tags, and search.
-2. A signed-in user starts as a reader with access to reading preferences, reactions, comments, bookmarks, follows, and notifications.
-3. Any signed-in user can open the writing flow, create a draft, add article metadata, select tags, and publish.
-4. On first publish, the server will upgrade the user from `reader` to `writer`.
-5. Published articles appear across the feed, writer profiles, tag pages, search results, and article pages.
-6. Admins review reports, manage users and tags, curate featured content, and monitor platform metrics.
+## Current Development Status
 
-## Tech Stack
+Draft Loft is currently a Next.js front-end/product scaffold with sample data. Its main routes, layouts, reader and writer experiences, and administrative screens are in place.
 
-| Layer | Tooling |
+| Area | Current status |
+| --- | --- |
+| Landing page | Existing working experience; cinematic redesign planned |
+| Feed and discovery | Working with sample article data |
+| Article reader | Working route, layout, reactions and comments UI |
+| Writer editor | Editor shell and publishing form UI |
+| Writer dashboard | Route structure for drafts, articles, analytics, and settings |
+| Admin panel | Route structure for metrics, moderation, users, tags, and featured content |
+| Search API | Working against local mock article data |
+| Theme and preferences | Front-end components available |
+| Authentication | Placeholder; NextAuth not yet integrated |
+| Database | Drizzle configuration exists; schema is still a starter table |
+| Media uploads | UploadThing integration is pending |
+| Persistence | Production database integration is pending |
+
+Features shown in the current interface may use sample data or placeholder actions until their backend integrations are completed.
+
+---
+
+## Landing Page Vision
+
+The planned Draft Loft landing page will introduce the product through an immersive, scroll-driven visual experience.
+
+Rather than simply explaining the platform with static sections, the page will visually demonstrate how Draft Loft works.
+
+**The experience:**
+
+1. **Hero — Enter Draft Loft:** Brand identity, expressive typography, and a central 3D book or bookshelf.
+2. **Discover Stories:** The camera moves towards the bookshelf. Books separate, rotate, and reveal story previews.
+3. **Explore Rooms:** Bookshelf elements transform into topic-based Rooms and immersive discovery spaces.
+4. **Write Your Story:** The environment transitions into an open 3D notebook, introducing the writing and publishing experience.
+5. **Final Invitation:** A memorable closing scene with clear options to explore stories or start writing.
+
+**Planned animation technology:**
+
+- Three.js / React Three Fiber — 3D environments, books, notebooks, lighting, and camera movements.
+- GSAP + ScrollTrigger — Cinematic scroll timelines, scene transitions, and typography animations.
+- Framer Motion — UI interactions and smaller transitions.
+- Lenis — Smooth scrolling coordinated with GSAP.
+
+The creative direction combines modern editorial design, warm paper textures, expressive typography, and cinematic 3D storytelling.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
 | --- | --- |
 | Framework | Next.js 16.2.12 |
-| UI | React 19.2.4, Tailwind CSS 4 |
+| UI Library | React 19.2.4 |
+| Language | TypeScript |
+| Styling | Tailwind CSS 4, Global CSS |
 | Database target | Neon Postgres |
 | ORM target | Drizzle ORM |
-| Auth target | NextAuth |
-| Media target | UploadThing |
-| Validation | Local validation helpers under `lib/validations` |
-| Styling | Global CSS, reusable UI components, theme palettes |
+| Authentication target | NextAuth |
+| Media storage target | UploadThing |
+| Validation | Local validation helpers |
+| 3D graphics | Three.js / React Three Fiber |
+| Animation | GSAP, ScrollTrigger, Framer Motion |
+| Smooth scrolling | Lenis |
 
+The production integrations are still being developed. The current application can run its mock-data experience without production service credentials.
 
+---
 
 ## Getting Started
 
-Install dependencies:
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
+cd draftloft
+```
+
+### 2. Install dependencies
 
 ```bash
 npm install
 ```
 
-Run the development server:
+### 3. Start the development server
 
 ```bash
 npm run dev
 ```
 
-Open:
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-```text
-http://localhost:3000
-```
-
-Build for production:
+### 4. Build for production
 
 ```bash
 npm run build
 ```
 
-Run linting:
+### 5. Run linting
 
 ```bash
 npm run lint
 ```
 
-## Environment
+---
 
-The app can render the current mock-data experience without production service credentials. Database commands require:
+## Environment Configuration
+
+The current mock-data experience can run without production service credentials.
+
+Database integration requires:
 
 ```env
 DATABASE_URL="postgresql://..."
 ```
 
-Planned production integrations will also need auth, OAuth, upload, and email provider variables once those services are wired.
+Additional environment variables will be required as authentication, OAuth, media uploads, and email integrations are implemented.
 
-## Database Commands
+Never commit production credentials or secrets to the repository.
 
-Push the Drizzle schema to the configured database:
+---
+
+## Database Development
+
+The project includes an initial Drizzle configuration.
+
+Push the current schema:
 
 ```bash
 npm run db:push
@@ -117,9 +252,63 @@ Open Drizzle Studio:
 npm run db:studio
 ```
 
-Note: the current schema is still a starter `users` table. The full product schema is planned around users, articles, tags, article tags, reactions, comments, highlights, follows, bookmarks, reports, and notifications.
+The existing schema is still a starter `users` table. The planned product schema will expand to support:
 
+- Users and roles
+- Articles and drafts
+- Rooms and tags
+- Article-tag relationships
+- Reactions
+- Comments
+- Highlights
+- Follows
+- Bookmarks
+- Reading progress
+- Reports
+- Notifications
 
-## Requirements Reference
+---
 
-The living product requirements document — including the color-palette audit, design decisions, phased work plan, and AI handoff instructions — is [`PRD.md`](PRD.md). Start there for any UI/color work. (An older `app-requirements.md` link was removed because that file never existed in this repository.)
+## Project Direction
+
+Draft Loft is being developed in phases.
+
+**Phase 1 — Product Experience**
+- Landing page redesign.
+- Story discovery and feed.
+- Rooms and topic exploration.
+- Article reading experience.
+- Writing and publishing interface.
+
+**Phase 2 — Core Backend**
+- Neon Postgres integration.
+- Complete Drizzle schema.
+- Authentication and role management.
+- Article and draft persistence.
+- Media uploads.
+
+**Phase 3 — Engagement**
+- Comments and reactions.
+- Bookmarks and highlights.
+- Following writers.
+- Notifications.
+- Digital Bookshelf and reading progress.
+
+**Phase 4 — Administration**
+- Content moderation.
+- User and role management.
+- Featured stories and Room management.
+- Platform analytics.
+
+---
+
+## Requirements and Documentation
+
+For detailed product requirements, design decisions, color-palette guidance, implementation phases, and AI development handoff instructions, refer to:
+
+- [PRD.md](PRD.md) — Living Product Requirements Document.
+- [README.md](README.md) — Project overview and setup.
+
+---
+
+**Draft Loft — Discover something. Explore ideas. Tell your story.**

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ArrowIcon } from "./arrow-icon";
+import { useEffect, useState } from "react";
 
 type SiteHeaderProps = {
   /** The landing page toggles `is-scrolled` on this once the hero is left. */
@@ -10,11 +10,9 @@ type SiteHeaderProps = {
 };
 
 const links = [
-  ["Work", "/#works"],
-  ["Read", "/feed"],
-  ["Write", "/write"],
-  ["Writers", "/writers"],
-  ["About", "/about"],
+  ["Explore", "/feed"],
+  ["Rooms", "/tags"],
+  ["Account", "/login"],
 ] as const;
 
 function Brand() {
@@ -34,7 +32,7 @@ function Brand() {
 }
 
 /**
- * Minimal top navigation: brand left, links centred, one action right.
+ * Minimal top navigation: brand left, three links centred, Start writing right.
  * Transparent over the hero paper, a quiet solid bar once the page moves.
  * Below 820px the links fold into a full-page menu.
  */
@@ -105,12 +103,6 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
               ))}
             </ul>
           </nav>
-          <Link className="cta cta--accent cta--solid" href="/signup" onClick={() => setOpen(false)}>
-            <span className="cta__label">Start writing</span>
-            <span className="cta__mark">
-              <ArrowIcon />
-            </span>
-          </Link>
         </div>
       )}
     </>

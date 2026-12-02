@@ -29,6 +29,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 export function DraftloftLanding() {
   const rootRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   useGSAP(
     () => {
@@ -42,6 +43,17 @@ export function DraftloftLanding() {
         end: "max",
         onToggle: (self) => headerRef.current?.classList.toggle("is-scrolled", self.isActive),
       });
+
+      // The logos (header and footer) and "Back to top" glide home instead of reloading the page.
+      const onClick = (e: MouseEvent) => {
+        const el = (e.target as HTMLElement).closest(".nav__brand, .foot__brand, [data-to-top]");
+        if (!el || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.8, easing: (t) => 1 - Math.pow(1 - t, 4) });
+        else window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+      };
+      root.addEventListener("click", onClick);
 
       const calm = new URLSearchParams(window.location.search).get("motion") === "calm";
       const gl = supportsWebGL();
@@ -72,6 +84,7 @@ export function DraftloftLanding() {
           const lenis = reduce ? null : new Lenis({ autoRaf: false, lerp: 0.11 });
           const onTick = (t: number) => lenis?.raf(t * 1000);
           lenis?.on("scroll", ScrollTrigger.update);
+          lenisRef.current = lenis;
           if (lenis) {
             gsap.ticker.add(onTick);
             gsap.ticker.lagSmoothing(0);
@@ -156,6 +169,7 @@ export function DraftloftLanding() {
             gsap.ticker.remove(onTick);
             gsap.ticker.remove(follow);
             lenis?.destroy();
+            lenisRef.current = null;
             journey.style.removeProperty("--units");
             canvas.style.opacity = "";
             root.classList.remove("is-cine", "has-world");
@@ -164,6 +178,7 @@ export function DraftloftLanding() {
       );
 
       return () => {
+        root.removeEventListener("click", onClick);
         navTrigger.kill();
         mm.revert();
       };

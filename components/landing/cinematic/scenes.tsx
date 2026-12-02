@@ -119,7 +119,7 @@ export function DiscoverScene() {
                 {s.format === "photo" && (
                   <div className="read__row">
                     <span className="read__thumb">
-                      <Image src={s.image} alt="" fill sizes="96px" />
+                      <Image src={s.image} alt="" fill sizes="96px" loading="eager" fetchPriority="low" />
                     </span>
                     <div>
                       <h3 className="read__title">{s.title}</h3>
@@ -166,7 +166,8 @@ export function RoomsScene() {
           <div className={`gallery__set gallery__set--${r.slug}`} data-gallery-set={i} key={r.slug}>
             {ROOM_IMAGES[r.slug].map((src, k) => (
               <figure className={`gallery__shot gallery__shot--${k}`} data-shot key={src}>
-                <Image src={src} alt="" fill sizes="(max-width: 819px) 60vw, 30vw" />
+                {/* Eager but low priority: these sit in hidden layers, so lazy loading would fetch them mid-entrance. */}
+                <Image src={src} alt="" fill sizes="(max-width: 819px) 60vw, 30vw" loading="eager" fetchPriority="low" />
               </figure>
             ))}
             <RoomIcons slug={r.slug} />

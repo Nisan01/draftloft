@@ -132,6 +132,34 @@
 .landing .foot {
   padding-inline: var(--gutter);
 }
+.foot__top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--olive-deep);
+  cursor: pointer;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), border-color 300ms var(--ease);
+}
+.foot__top svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  transition: transform 300ms var(--ease);
+}
+.foot__top:hover,
+.foot__top:focus-visible {
+  background: var(--olive-deep);
+  border-color: var(--olive-deep);
+  color: var(--paper);
+}
+.foot__top:hover svg {
+  transform: translateY(-2px);
+}
 
 /* ---------- Scene 02: read your way ---------- */
 

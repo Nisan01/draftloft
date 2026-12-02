@@ -114,7 +114,7 @@ Draft Loft is currently a Next.js front-end/product scaffold with sample data. I
 
 | Area | Current status |
 | --- | --- |
-| Landing page | Existing working experience; cinematic redesign planned |
+| Landing page | Done: five-scene cinematic scroll journey (3D shelf, reading modes, Rooms, notebook) |
 | Feed and discovery | Working with sample article data |
 | Article reader | Working route, layout, reactions and comments UI |
 | Writer editor | Editor shell and publishing form UI |
@@ -169,8 +169,8 @@ The creative direction combines modern editorial design, warm paper textures, ex
 | Authentication target | NextAuth |
 | Media storage target | UploadThing |
 | Validation | Local validation helpers |
-| 3D graphics | Three.js / React Three Fiber |
-| Animation | GSAP, ScrollTrigger, Framer Motion |
+| 3D graphics | Three.js (plain, loaded on demand) |
+| Animation | GSAP (ScrollTrigger, SplitText), CSS for hovers |
 | Smooth scrolling | Lenis |
 
 The production integrations are still being developed. The current application can run its mock-data experience without production service credentials.
@@ -306,8 +306,13 @@ Draft Loft is being developed in phases.
 
 For detailed product requirements, design decisions, color-palette guidance, implementation phases, and AI development handoff instructions, refer to:
 
-- [PRD.md](PRD.md) — Living Product Requirements Document.
-- [README.md](README.md) — Project overview and setup.
+- [docs/PRODUCT.md](docs/PRODUCT.md): short brand and experience brief.
+- [docs/PRD.md](docs/PRD.md): product requirements.
+- [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md): code structure and how the landing page works (start here before changing code).
+- [docs/DESIGN_GUIDELINES.md](docs/DESIGN_GUIDELINES.md): colours, type, motion, and decisions the owner has already made.
+- [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md): what is done, what is pending, known issues, decision history.
+- [docs/SKILLS.md](docs/SKILLS.md): Claude Code design skills installed for this project.
+- [README.md](README.md): project overview and setup.
 
 ---
 

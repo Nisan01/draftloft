@@ -1,0 +1,43 @@
+/* Rooms index: one 3D book per Room, styled like the featured books on the landing shelf. */
+
+.rbooks { --per: 6; --gap: clamp(1.25rem, 2.5vw, 2.5rem); display: flex; flex-wrap: wrap; justify-content: center; gap: 4rem var(--gap); margin-top: clamp(3rem, 7vw, 5rem); padding-bottom: 1rem; }
+.rbook { flex: 0 0 calc((100% - (var(--per) - 1) * var(--gap)) / var(--per)); display: grid; gap: 3rem; justify-items: center; color: var(--ink); container-type: inline-size; border-radius: 12px; }
+.rbook:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 8px; }
+
+/* book geometry: width W, height H = 1.5 W, depth D. Rests turned to show the spine and the page tops. */
+.rbook__stage { --W: 72cqw; --H: 108cqw; --D: 20cqw; position: relative; width: var(--W); height: var(--H); perspective: none; /* parallel projection: no converging edges, so no slanted wedges */ }
+.rbook__body { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.rbook__face { position: absolute; display: block; backface-visibility: hidden; outline: 1px solid transparent; /* smooths jagged 3D edges in Chromium */ }
+.rbook__back { box-shadow: inset 0 0 0 0.8cqw rgba(0, 0, 0, 0.2); }
+
+.rbook__front { inset: 0; transform: translateZ(calc(var(--D) / 2)); overflow: hidden; padding: 9cqw 8cqw; display: flex; flex-direction: column; color: #f7f2eb;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.1) 4%, transparent 10%), var(--cover); box-shadow: inset 0 0 0 0.8cqw rgba(0, 0, 0, 0.12); }
+.rbook__tag { font-family: var(--display); font-size: 4.4cqw; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
+.rbook__rule { width: 11cqw; height: 2px; margin: 3cqw 0 5cqw; background: currentColor; }
+.rbook__title { font-family: var(--display); font-weight: 500; font-size: 12cqw; line-height: 1; letter-spacing: -0.02em; }
+.rbook__by { margin-top: 3cqw; font-family: var(--display); font-style: italic; font-size: 5cqw; opacity: 0.8; }
+.rbook__plate { margin-top: auto; height: 46%; overflow: hidden; }
+.rbook__plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.rbook__back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--D) / 2)); background: var(--cover); }
+.rbook__spine { top: -0.5px; left: 50%; width: calc(var(--D) + 2px); height: calc(100% + 1px); margin-left: calc(var(--D) / -2 - 1px); transform: rotateY(-90deg) translateZ(calc(var(--W) / 2 - 0.5px)); background: linear-gradient(90deg, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.14) 40%, rgba(0, 0, 0, 0.1) 70%, rgba(0, 0, 0, 0.4)), var(--cover); display: grid; place-items: center; }
+.rbook__spine::before, .rbook__spine::after { content: ""; position: absolute; left: 12%; right: 12%; height: 0.9cqw; background: rgba(247, 242, 235, 0.45); }
+.rbook__spine::before { top: 9%; }
+.rbook__spine::after { bottom: 9%; }
+.rbook__spine span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--display); font-size: 5cqw; color: rgba(247, 242, 235, 0.85); letter-spacing: 0.02em; }
+.rbook__pages { top: 0; left: 50%; width: var(--D); height: 100%; margin-left: calc(var(--D) / -2); transform: rotateY(90deg) translateZ(calc(var(--W) / 2)); background: linear-gradient(90deg, var(--cover) 0 1.2cqw, transparent 1.2cqw calc(100% - 1.2cqw), var(--cover) calc(100% - 1.2cqw)), linear-gradient(0deg, var(--cover) 0 1cqw, transparent 1cqw calc(100% - 1cqw), var(--cover) calc(100% - 1cqw)), repeating-linear-gradient(90deg, #f4eee2 0 0.6cqw, #e3d9c6 0.6cqw 0.8cqw); }
+.rbook__top, .rbook__bottom { left: 0; top: 50%; width: 100%; height: var(--D); margin-top: calc(var(--D) / -2); background: linear-gradient(0deg, var(--cover) 0 1.2cqw, transparent 1.2cqw calc(100% - 1.2cqw), var(--cover) calc(100% - 1.2cqw)), linear-gradient(90deg, var(--cover) 0 2cqw, transparent 2cqw calc(100% - 1cqw), var(--cover) calc(100% - 1cqw)), #efe7d8; }
+.rbook__top { transform: rotateX(90deg) translateZ(calc(var(--H) / 2)); }
+.rbook__bottom { transform: rotateX(-90deg) translateZ(calc(var(--H) / 2)); }
+
+.rbook__shadow { position: absolute; left: -14%; right: 0%; bottom: -5cqw; height: 9cqw; border-radius: 50%; background: radial-gradient(closest-side, rgba(55, 55, 47, 0.32), transparent); transform-origin: center; pointer-events: none; }
+
+.rbook__line { text-align: center; color: var(--ink-soft); font-size: 0.92rem; line-height: 1.45; max-width: 24ch; text-wrap: balance; }
+
+@media (max-width: 1024px) {
+  .rbooks { --per: 3; }
+}
+@media (max-width: 640px) {
+  .rbooks { --per: 2; row-gap: 2.5rem; }
+}
+.rooms-page main { padding-bottom: clamp(3rem, 8vw, 6rem); }

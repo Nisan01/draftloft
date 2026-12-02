@@ -9,7 +9,7 @@ import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { LAYOUTS, type Slot } from "./layouts";
-import { FEATURE, ROOMS, STORIES, roomColor, type Room, type Story } from "./content";
+import { FEATURE, ROOMS, ROOM_LINES, STORIES, roomColor, roomSlug, storiesFor, type Room, type Story } from "./content";
 import "../landing/landing.css";
 import "./explore.css";
 
@@ -65,16 +65,23 @@ function ReadMore({ s, label = "Read more" }: { s: Story; label?: string }) {
 
 /* ---------- toolbar: Room filter + Surprise me (sits inside the page, not a second nav) ---------- */
 
-function Toolbar({ room, setRoom, onShuffle }: { room: Room | "All"; setRoom: (r: Room | "All") => void; onShuffle: () => void }) {
+function Toolbar({ room, setRoom, onShuffle, linkRooms }: { room: Room | "All"; setRoom: (r: Room | "All") => void; onShuffle: () => void; linkRooms?: boolean }) {
   return (
     <div className="ex-toolbar" role="group" aria-label="Filter stories by Room">
       <div className="ex-chips">
-        {(["All", ...ROOMS.map((r) => r.name)] as const).map((r) => (
+        {(["All", ...ROOMS.map((r) => r.name)] as const).map((r) =>
+          linkRooms ? (
+            <Link key={r} className="ex-chip" aria-current={room === r ? "page" : undefined} href={r === "All" ? "/rooms" : `/rooms/${roomSlug(r)}`}>
+              {r !== "All" && <i style={{ background: roomColor(r) }} />}
+              {r === "All" ? "All Rooms" : r}
+            </Link>
+          ) : (
           <button key={r} type="button" className="ex-chip" aria-pressed={room === r} onClick={() => setRoom(r)}>
             {r !== "All" && <i style={{ background: roomColor(r) }} />}
             {r}
           </button>
-        ))}
+          ),
+        )}
       </div>
       <button type="button" className="ex-shuffle" onClick={onShuffle}>
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -220,16 +227,46 @@ function MixB({ stories }: { stories: Story[] }) {
    PAGE
    ===================================================================== */
 
-export function ExplorePage() {
+/** Card colour options for Room pages (temporary, while the owner chooses). */
+const TONES = [
+  { id: "paper", name: "White", swatch: "#fbf8f3" },
+  { id: "linen", name: "Linen", swatch: "#eae2d6" },
+  { id: "room", name: "Room tint", swatch: "" },
+  { id: "sage", name: "Sage", swatch: "#dfe4d3" },
+  { id: "kraft", name: "Kraft", swatch: "#e4d4b9" },
+  { id: "ink", name: "Ink", swatch: "#2f3128" },
+] as const;
+type Tone = (typeof TONES)[number]["id"];
+
+/** Explore (all Rooms), or one Room's page when `room` is given. */
+export function ExplorePage({ room: only }: { room?: Room } = {}) {
+  const base = useMemo(() => (only ? storiesFor(only) : STORIES), [only]);
+  const feature = useMemo(() => (only ? base.find((s) => s.image && s.minutes >= 7) ?? base.find((s) => s.image)! : FEATURE), [only, base]);
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
-  const [room, setRoom] = useState<Room | "All">("All");
-  const [order, setOrder] = useState(STORIES);
+  const [room, setRoom] = useState<Room | "All">(only ?? "All");
+  const [query, setQuery] = useState("");
+  const [tone, setTone] = useState<Tone>("paper");
+  useEffect(() => {
+    const saved = localStorage.getItem("draftloft-room-tone") as Tone | null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved choice after hydration (temporary tool)
+    if (saved && TONES.some((t) => t.id === saved)) setTone(saved);
+  }, []);
+  const pickTone = (t: Tone) => {
+    setTone(t);
+    localStorage.setItem("draftloft-room-tone", t);
+  };
+  const [order, setOrder] = useState(base);
   const [layout, setLayout] = useState(0);
   const [deal, setDeal] = useState(0); // bumps on every filter/shuffle so the grid re-deals
 
-  const items = useMemo(() => order.filter((s) => room === "All" || s.room === room), [order, room]);
-  const rest = useMemo(() => STORIES.filter((s) => s.slug !== FEATURE.slug), []);
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return order.filter(
+      (s) => (only || room === "All" || s.room === room) && (!q || `${s.title} ${s.taste} ${s.author}`.toLowerCase().includes(q)),
+    );
+  }, [order, room, only, query]);
+  const rest = useMemo(() => base.filter((s) => s.slug !== feature.slug), [base, feature]);
 
   // header gets its solid bar once the page moves
   useEffect(() => {
@@ -331,33 +368,105 @@ export function ExplorePage() {
     setDeal((d) => d + 1);
   };
   const surprise = () => {
-    setOrder(shuffle(STORIES));
+    setOrder(shuffle(base));
     setLayout((l) => (l + 1 + Math.floor(Math.random() * (LAYOUTS.length - 1))) % LAYOUTS.length);
     setDeal((d) => d + 1);
   };
 
 
   return (
-    <div className="landing explore" ref={root}>
+    <div
+      className="landing explore"
+      ref={root}
+      data-tone={only ? tone : undefined}
+      style={only ? { ["--room" as string]: roomColor(only) } : undefined}
+    >
       <SiteHeader headerRef={headerRef} />
 
       <main>
         <section className="ex-sec ex-browse" aria-labelledby="ex-title">
           <div className="ex-intro">
-            <h1 id="ex-title">Explore</h1>
-            <p>Stories from writers on Draftloft. Pick a Room, or let chance choose.</p>
+            {only ? (
+              <>
+                <p className="ex-crumb">
+                  <Link href="/rooms">Rooms</Link>
+                </p>
+                <h1 id="ex-title" style={{ ["--room" as string]: roomColor(only) }} className="ex-roomtitle">
+                  {only}
+                </h1>
+                <p>{ROOM_LINES[only]}</p>
+              </>
+            ) : (
+              <>
+                <h1 id="ex-title">Explore</h1>
+                <p>Stories from writers on Draftloft. Pick a Room, or let chance choose.</p>
+              </>
+            )}
           </div>
-          <Toolbar room={room} setRoom={pick} onShuffle={surprise} />
+          <Toolbar room={room} setRoom={pick} onShuffle={surprise} linkRooms={!!only} />
+          {only && (
+            <div className="ex-search">
+              <label htmlFor="room-search" className="sr-only">
+                Search {only} stories
+              </label>
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+                <path d="m13.2 13.2 3.8 3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+              <input
+                id="room-search"
+                type="search"
+                placeholder={`Search ${only} by title, idea or writer`}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setDeal((d) => d + 1);
+                }}
+                autoComplete="off"
+              />
+              {query && (
+                <span className="ex-search__count" aria-live="polite">
+                  {items.length} {items.length === 1 ? "story" : "stories"}
+                </span>
+              )}
+            </div>
+          )}
           <div className="ex-grid" aria-live="polite">
-            <PinboardGrid items={items} layout={layout} />
+            {items.length ? (
+              <PinboardGrid items={items} layout={layout} />
+            ) : (
+              <p className="ex-empty">
+                No stories in {only ?? "this Room"} match &ldquo;{query}&rdquo;. Try a shorter word, or{" "}
+                <button type="button" onClick={() => setQuery("")}>
+                  clear the search
+                </button>
+                .
+              </p>
+            )}
           </div>
         </section>
 
-        <FeatureB s={FEATURE} />
+        <FeatureB s={feature} />
         <MixB stories={rest} />
       </main>
 
       <SiteFooter />
+
+      {only && (
+        <div className="tone-pick" role="group" aria-label="Card colour (for testing)">
+          {TONES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={tone === t.id}
+              aria-label={`${t.name} cards`}
+              title={t.name}
+              onClick={() => pickTone(t.id)}
+              style={{ background: t.swatch || roomColor(only) }}
+            />
+          ))}
+        </div>
+      )}
 
     </div>
   );

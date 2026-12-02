@@ -11,8 +11,8 @@ type SiteHeaderProps = {
 
 const links = [
   ["Explore", "/explore"],
-  ["Rooms", "/tags"],
-  ["Account", "/login"],
+  ["Rooms", "/rooms"],
+  ["Account", "/account"],
 ] as const;
 
 function Brand() {

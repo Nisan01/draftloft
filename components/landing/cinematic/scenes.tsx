@@ -185,7 +185,7 @@ export function RoomsScene() {
         <ul className="rooms">
           {ROOMS.map((r, i) => (
             <li className="room" data-room={i} key={r.slug} style={{ "--room": r.color } as CSSProperties}>
-              <Link href={`/tags/${r.slug}`} className="room__link">
+              <Link href={`/rooms/${r.slug}`} className="room__link">
                 <span className="room__n">0{i + 1}</span>
                 <span className="room__name">{r.name}</span>
               </Link>

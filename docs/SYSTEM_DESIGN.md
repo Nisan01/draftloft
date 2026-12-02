@@ -169,7 +169,7 @@ developer machine can show fewer animations than expected.
 
 ### 3.7 Shared header/footer behaviour
 
-- Header links: Explore `/explore`, Rooms `/tags`, Account `/login`; CTA Start writing `/signup`.
+- Header links: Explore `/explore`, Rooms `/rooms`, Account `/account`; CTA Start writing `/signup`.
 - Logo clicks (header + footer) and the footer "Back to top" button are intercepted on the landing
   page and scroll to 0 through Lenis.
 - While the mobile menu is open, Lenis is stopped (MutationObserver on the header class).

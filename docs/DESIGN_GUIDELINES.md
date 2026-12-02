@@ -89,6 +89,7 @@ Rules:
 | Footer | Logo, "Back to top", copyright. No footer link list. |
 | Logo | Clicking it scrolls smoothly to the top on the landing page. |
 | Explore | Pinboard layout: masonry cards ending in an even row of four; feature story shown as a framed print (paper mat, fine ink rule), no glass; pinned notes on the board. No 3D. |
+| Rooms page | `/rooms` shows each Room as one 3D book like the landing's featured books, in a simple row. **No room-like dioramas** (rejected). Room pages reuse the Explore layout and have a search box. |
 | Images | Self-hosted in `public/rooms/` (from Pixabay). Credits are listed in `content.ts`. |
 
 ## 7. Accessibility

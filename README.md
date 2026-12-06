@@ -116,8 +116,8 @@ Draft Loft is currently a Next.js front-end/product scaffold with sample data. I
 | --- | --- |
 | Landing page | Done: five-scene cinematic scroll journey (3D shelf, reading modes, Rooms, notebook) |
 | Feed and discovery | Working with sample article data |
-| Article reader | Working route, layout, reactions and comments UI |
-| Writer editor | Editor shell and publishing form UI |
+| Article reader | Done (dummy content): reading settings, focus mode, highlights, bookmarks |
+| Writer editor | Done at `/write` (Tiptap): rich text, images, pull quotes, autosave; publishing waits for login |
 | Writer dashboard | Route structure for drafts, articles, analytics, and settings |
 | Admin panel | Route structure for metrics, moderation, users, tags, and featured content |
 | Search API | Working against local mock article data |
@@ -128,6 +128,26 @@ Draft Loft is currently a Next.js front-end/product scaffold with sample data. I
 | Persistence | Production database integration is pending |
 
 Features shown in the current interface may use sample data or placeholder actions until their backend integrations are completed.
+
+### Update: 6 December 2026
+
+**Article reader (`/articles/[slug]`)**
+- Every story on Explore, Rooms and Account now opens a full reading page (dummy content for now).
+- Reading settings: colour, text size, typeface, alignment (left or justified), line spacing, column width, page texture.
+- Image placement: in the column, wrapped in the text, wide, or text only.
+- Focus mode hides the header and panels; the toolbar tucks away while scrolling down.
+- Select text to highlight it in four colours, copy a quote, or open a list of your highlights.
+- Bookmark stories; saved stories and highlights also appear on the Account page.
+- Toolbar is transparent at the top and blends with the paper texture when scrolling.
+
+**Writer (`/write`)**
+- **Start writing** now opens the writer directly (login will be added later).
+- Room picker, title, subtitle ("Add a subtitle…", wraps when long), drag and drop cover image.
+- Select text for bold, italic, underline, strikethrough, highlight, links, headings and pull quotes.
+- **+** button on empty lines adds an image, heading, pull quote, list or divider.
+- Drop, paste or pick images; drag them between paragraphs; place them in the column, wide, or wrapped left or right.
+- Toolbar with undo and redo, alignment, heading, pull quote, add image, word count, Preview and Publish.
+- Drafts save automatically on this device. Publishing will work once accounts and the database are connected.
 
 ---
 

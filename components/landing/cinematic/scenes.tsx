@@ -243,7 +243,7 @@ export function FinalScene() {
           <Cta href="/feed" solid>
             Explore stories
           </Cta>
-          <Cta href="/signup">Start writing</Cta>
+          <Cta href="/write">Start writing</Cta>
         </div>
       </div>
       <ShelfArt />

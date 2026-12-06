@@ -1,0 +1,105 @@
+/* Writer (/write). Sits on the reader's surface and band (reader.css), so a draft looks like
+   the published story while it is being written. */
+
+/* ---------- toolbar ---------- */
+.wr-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; }
+.wr-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--border); transition: background-color 300ms; }
+.wr-dot.is-saving { background: var(--accent); opacity: 0.55; }
+.wr-dot.is-saved { background: var(--accent); }
+.wr-fixed { display: flex; align-items: center; gap: 0.1rem; margin-left: auto; }
+.wr-fixed + .rd-tools { margin-left: 0.75rem; }
+.wr-publish { height: 2.5rem; padding: 0 1.2rem; border: 0; border-radius: 999px; background: var(--foreground); color: var(--background); font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: background-color 200ms, opacity 200ms; }
+.wr-publish:hover { background: var(--accent); }
+.wr-publish[aria-disabled="true"] { opacity: 0.45; }
+.wr-publish:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* shared small icon button (toolbar + floating menus) */
+.wr-btn { display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; padding: 0 0.35rem; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background-color 150ms, color 150ms; }
+.wr-btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.wr-btn[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.wr-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wr-txt { font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.8rem; font-weight: 600; }
+.wr-sep { width: 1px; height: 1.2rem; margin: 0 0.3rem; background: var(--border); }
+
+/* ---------- head: room, title, subtitle ---------- */
+.wr-rooms { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.wr-label { margin-right: 0.3rem; font-family: var(--font-geist-mono), monospace; font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.wr-room { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: none; font: inherit; font-size: 0.8rem; color: var(--foreground); cursor: pointer; transition: border-color 160ms, background-color 160ms; }
+.wr-room::before { content: ""; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--c); }
+.wr-room:hover { border-color: var(--foreground); }
+.wr-room[aria-checked="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.wr-room:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.wr-title, .wr-dek { display: block; width: 100%; border: 0; padding: 0; background: none; color: var(--foreground); resize: none; overflow: hidden; outline: none; }
+.wr-title { margin: 1.4rem 0 0.9rem; font-family: var(--display); font-size: clamp(2.4rem, 2.6em + 2vw, 4.4rem); font-weight: 340; line-height: 1; letter-spacing: -0.035em; }
+.wr-dek { font-family: inherit; line-height: 1.45; }
+.wr-title::placeholder, .wr-dek::placeholder { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.explore.is-preview .rd-head h1 { margin: 1rem 0 1.1rem; }
+
+/* ---------- cover drop zone ---------- */
+.wr-drop { display: grid; justify-items: center; gap: 0.35rem; width: 100%; max-width: 64rem; margin: clamp(2rem, 5vw, 3rem) auto 0; padding: clamp(2.5rem, 6vw, 4rem) 1rem; border: 1.5px dashed var(--border); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 2.5%, transparent); color: var(--muted); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.86rem; cursor: pointer; transition: border-color 200ms, background-color 200ms, color 200ms; }
+.wr-drop svg { width: 26px; height: 26px; margin-bottom: 0.3rem; }
+.wr-drop strong { font-weight: 500; font-size: 0.95rem; color: var(--foreground); }
+.wr-drop:hover, .wr-drop.is-over { border-color: var(--accent); color: var(--foreground); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.wr-drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wr-cover { position: relative; }
+.wr-cover__actions { position: absolute; right: 0.9rem; bottom: 0.9rem; display: flex; gap: 0.5rem; font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.reader .wr-cover__actions .ac-btn { background: color-mix(in srgb, var(--background) 92%, transparent); }
+
+/* ---------- the story itself ---------- */
+.wr-body { position: relative; }
+.wr-prose { min-height: 40vh; outline: none; }
+.wr-prose > * + * { margin-top: 0; }
+.wr-prose p { margin: 0 0 1.15em; }
+.wr-prose p.is-editor-empty:first-child::before, .wr-prose .is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: color-mix(in srgb, var(--muted) 65%, transparent); pointer-events: none; }
+.writer.is-preview .wr-prose .is-empty::before { content: none; }
+.explore .wr-prose h2, .explore .wr-prose h3 { margin: 1.8em 0 0.6em; font-family: var(--rd-font); font-weight: 500; letter-spacing: -0.015em; line-height: 1.2; color: var(--foreground); }
+.explore .wr-prose h2 { font-size: 1.45em; }
+.explore .wr-prose h3 { font-size: 1.15em; }
+.wr-prose blockquote { margin: 1.8em 0; padding-left: 1.1em; border-left: 2px solid var(--accent); font-family: var(--display); font-size: 1.4em; font-style: italic; line-height: 1.35; }
+.wr-prose blockquote p { margin: 0; }
+.wr-prose ul, .wr-prose ol { margin: 0 0 1.15em; padding-left: 1.3em; }
+.wr-prose ul { list-style: disc; }
+.wr-prose ol { list-style: decimal; }
+.wr-prose li { margin-bottom: 0.35em; }
+.wr-prose li p { margin: 0; }
+.wr-prose hr { margin: 2.4em auto; border: 0; text-align: center; overflow: visible; height: 1em; }
+.wr-prose hr::after { content: "❦"; color: var(--accent); font-size: 1.1em; }
+.wr-prose a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
+.wr-prose mark { color: inherit; padding: 0.04em 0.08em; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.wr-prose ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.wr-prose::after { content: ""; display: table; clear: both; }
+
+/* images, with the same four placements readers can choose */
+.wr-prose img { display: block; width: 100%; height: auto; margin: 2em 0; border-radius: 10px; cursor: grab; transition: box-shadow 160ms; }
+.wr-prose img.ProseMirror-selectednode { box-shadow: 0 0 0 3px var(--accent); }
+.writer.is-preview .wr-prose img { cursor: default; box-shadow: none; }
+.wr-prose img[data-layout="wide"] { position: relative; left: 50%; width: min(60rem, 100vw - 2 * var(--gutter)); max-width: none; transform: translateX(-50%); }
+.wr-prose img[data-layout="left"] { float: left; width: 46%; margin: 0.35em 1.5em 1em 0; }
+.wr-prose img[data-layout="right"] { float: right; width: 46%; margin: 0.35em 0 1em 1.5em; }
+.wr-prose :is(h2, h3, blockquote, hr) { clear: both; }
+.ProseMirror-gapcursor::after { border-top-color: var(--foreground); }
+@media (max-width: 640px) {
+  .wr-prose img[data-layout="left"], .wr-prose img[data-layout="right"] { float: none; width: 100%; margin: 2em 0; }
+}
+
+/* ---------- floating menus ---------- */
+.wr-menu { display: flex; align-items: center; gap: 0.1rem; padding: 0.3rem; border-radius: 12px; background: #23251c; color: #f7f2eb; box-shadow: 0 14px 34px -12px rgba(35, 37, 28, 0.6); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.wr-menu .wr-btn[aria-pressed="true"] { color: #d9e4b8; background: rgba(247, 242, 235, 0.12); }
+.wr-menu .wr-sep { background: rgba(247, 242, 235, 0.22); }
+.wr-menu .rd-dot { margin: 0 0.15rem; }
+.wr-insert { display: flex; align-items: center; gap: 0.4rem; }
+.wr-plus { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--border); border-radius: 50%; background: var(--background); color: var(--muted); cursor: pointer; transition: transform 220ms var(--ease), color 160ms, border-color 160ms; }
+.wr-plus:hover { color: var(--foreground); border-color: var(--foreground); }
+.wr-plus[aria-expanded="true"] { transform: rotate(45deg); color: var(--foreground); }
+.wr-insert__list { display: flex; gap: 0.1rem; padding: 0.2rem; border: 1px solid var(--border); border-radius: 999px; background: var(--background); box-shadow: 0 10px 26px -14px rgba(35, 37, 28, 0.45); color: var(--foreground); }
+.wr-insert__list .wr-btn { border-radius: 999px; }
+
+.wr-help { max-width: var(--measure); margin: 3rem auto 0; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in srgb, var(--foreground) 2.5%, transparent); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.82rem; line-height: 1.6; color: var(--muted); }
+.wr-help kbd { padding: 0 0.35rem; border: 1px solid var(--border); border-radius: 4px; font-family: var(--font-geist-mono), monospace; font-size: 0.75rem; }
+.wr-help a { color: var(--accent); }
+
+@media (max-width: 820px) {
+  .wr-fixed { display: none; }
+  .wr-status { font-size: 0.8rem; }
+}

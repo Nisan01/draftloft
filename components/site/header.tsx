@@ -70,7 +70,7 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
           </nav>
 
           <div className="nav__end">
-            <Link className="cta cta--accent cta--solid nav__cta" href="/signup">
+            <Link className="cta cta--accent cta--solid nav__cta" href="/write">
               <span className="cta__label">Start writing</span>
               <span className="cta__mark">
                 <ArrowIcon />

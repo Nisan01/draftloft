@@ -1,9 +1,8 @@
-import { EditorShell } from "@/app/_writer/editor-shell";
+import type { Metadata } from "next";
+import { WriterPage } from "@/components/writer/writer-page";
+
+export const metadata: Metadata = { title: "Write · Draftloft" };
 
 export default function WritePage() {
-  return (
-    <main className="mx-auto max-w-6xl px-6 py-10 md:px-10">
-      <EditorShell mode="new" />
-    </main>
-  );
+  return <WriterPage />;
 }

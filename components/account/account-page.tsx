@@ -11,6 +11,8 @@ import { RoomBook } from "@/components/rooms/room-book";
 import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
 import { READING_FONTS, READING_TEXTURES, readingFontVars, type ReadingFont, type ReadingTexture } from "@/lib/theme/reading-fonts";
+import { findStory } from "@/components/reader/article-data";
+import { DEFAULT_SAVED, loadSaved, storeSaved, type Highlight } from "@/components/reader/store";
 import "../landing/landing.css";
 import "../explore/explore.css";
 import "./account.css";
@@ -27,7 +29,7 @@ const DEFAULT_PROFILE: Profile = {
 };
 const JOINED = "Reading since March 2026";
 
-const story = (slug: string) => STORIES.find((s) => s.slug === slug)!;
+const story = (slug: string) => (STORIES.find((s) => s.slug === slug) ?? findStory(slug))!;
 
 const READING = [
   { slug: "salt-roads", progress: 0.62 },
@@ -38,7 +40,6 @@ const READING = [
   { slug: "the-last-letter", progress: 0.9 },
 ];
 
-const SAVED = ["night-train-to-lviv", "a-blue-i-cannot-buy", "winter-orchard", "small-rooms", "the-map-of-forgotten-wifi", "clay-and-patience"];
 
 const HIGHLIGHTS = [
   { slug: "night-train-to-lviv", text: "The conductor brought tea at 2am and told me which station his grandmother was born near.", color: "#e9dca8" },
@@ -335,12 +336,25 @@ export function AccountPage() {
   const headerRef = useRef<HTMLElement>(null);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState<string[]>(SAVED);
+  const [saved, setSavedState] = useState<string[]>(DEFAULT_SAVED);
+  const [myHighlights, setMyHighlights] = useState<{ slug: string; text: string; color: string }[]>([]);
+  const setSaved = (fn: (v: string[]) => string[]) =>
+    setSavedState((v) => {
+      const next = fn(v);
+      storeSaved(next);
+      return next;
+    });
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- saved stories and highlights from the reader, after hydration */
+    setSavedState(loadSaved().filter((s) => story(s)));
+    try {
+      const all = JSON.parse(localStorage.getItem("draftloft-highlights") ?? "{}") as Record<string, Highlight[]>;
+      setMyHighlights(Object.entries(all).flatMap(([slug, list]) => (story(slug) ? list.map((h) => ({ slug, text: h.text, color: h.color })) : [])).reverse());
+    } catch {}
+    /* eslint-enable react-hooks/set-state-in-effect */
     try {
       const raw = localStorage.getItem("draftloft-profile");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- load the demo profile after hydration
       if (raw) setProfile({ ...DEFAULT_PROFILE, ...JSON.parse(raw) });
     } catch {}
   }, []);
@@ -490,10 +504,10 @@ export function AccountPage() {
         <section id="highlights" className="ex-sec ac-sec" aria-labelledby="highlights-t">
           <SectionHead id="highlights" title="Highlights" />
           <div className="ac-highlights">
-            {HIGHLIGHTS.map((h) => {
+            {[...myHighlights, ...HIGHLIGHTS].map((h, i) => {
               const s = story(h.slug);
               return (
-                <figure key={h.slug} className="ac-hl" data-reveal>
+                <figure key={`${h.slug}-${i}`} className="ac-hl" data-reveal>
                   <blockquote>
                     <mark style={{ background: h.color }}>{h.text}</mark>
                   </blockquote>
@@ -501,7 +515,7 @@ export function AccountPage() {
                     <span>
                       {s.title}, {s.author}
                     </span>
-                    <Link className="ex-more" href={`/articles/${s.slug}#highlight`}>
+                    <Link className="ex-more" href={`/articles/${s.slug}`}>
                       Back to the story <Arrow />
                     </Link>
                   </figcaption>

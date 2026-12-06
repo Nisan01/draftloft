@@ -1,0 +1,587 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { SiteHeader } from "@/components/site/header";
+import { roomColor, roomSlug, type Story } from "@/components/explore/content";
+import { palettes } from "@/lib/theme/palettes";
+import type { PaletteName } from "@/types/theme";
+import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
+import type { Article, Block } from "./article-data";
+import {
+  DEFAULT_LAYOUT,
+  DEFAULT_PREFS,
+  HIGHLIGHT_COLORS,
+  loadHighlights,
+  loadLayout,
+  loadPrefs,
+  loadSaved,
+  saveLayout,
+  savePrefs,
+  storeHighlights,
+  storeSaved,
+  type Highlight,
+  type Layout,
+  type ReadingPrefs,
+} from "./store";
+import "../landing/landing.css";
+import "../explore/explore.css";
+import "../account/account.css";
+import "./reader.css";
+
+gsap.registerPlugin(useGSAP);
+
+type Panel = null | "display" | "notes";
+type Pop = null | { x: number; y: number; kind: "new"; block: number; start: number; end: number; text: string } | { x: number; y: number; kind: "edit"; id: string };
+
+/* ------------------------------------------------------------------ icons */
+
+const I = {
+  back: <path d="M15 6l-6 6 6 6" />,
+  bookmark: <path d="M6.5 4.5h11v15l-5.5-4-5.5 4z" />,
+  marker: <path d="M5 19h6M14.5 5.5l4 4L10 18H6v-4z" />,
+  type: <path d="M4 18 9 6l5 12M5.8 14h6.4M15 18v-6.5a2.5 2.5 0 0 1 5 0V18M15 14.5h5" />,
+  focus: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+  copy: <path d="M9 9h10v10H9zM5 15V5h10" />,
+  trash: <path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" />,
+};
+function Icon({ name, filled = false }: { name: keyof typeof I; filled?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {I[name]}
+    </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ text with highlights */
+
+function Marked({ text, hls, onMark }: { text: string; hls: Highlight[]; onMark: (id: string, el: HTMLElement) => void }) {
+  if (!hls.length) return <>{text}</>;
+  const out: React.ReactNode[] = [];
+  let at = 0;
+  for (const h of [...hls].sort((a, b) => a.start - b.start)) {
+    if (h.start < at) continue;
+    if (h.start > at) out.push(text.slice(at, h.start));
+    out.push(
+      <mark
+        key={h.id}
+        data-hl={h.id}
+        style={{ background: h.color }}
+        tabIndex={0}
+        onClick={(e) => onMark(h.id, e.currentTarget)}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onMark(h.id, e.currentTarget))}
+      >
+        {text.slice(h.start, h.end)}
+      </mark>,
+    );
+    at = h.end;
+  }
+  out.push(text.slice(at));
+  return <>{out}</>;
+}
+
+/* ------------------------------------------------------------------ segmented control */
+
+function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <fieldset className="rd-field">
+      <legend>{label}</legend>
+      <div className="rd-seg">
+        {options.map(([v, name]) => (
+          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/* ------------------------------------------------------------------ page */
+
+export function ReaderPage({ article, more }: { article: Article; more: Story[] }) {
+  const root = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const barFill = useRef<HTMLSpanElement>(null);
+  const leftRef = useRef<HTMLSpanElement>(null);
+
+  const [prefs, setPrefs] = useState<ReadingPrefs>(DEFAULT_PREFS);
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const [saved, setSaved] = useState(false);
+  const [hls, setHls] = useState<Highlight[]>([]);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [focus, setFocus] = useState(false);
+  const [pop, setPop] = useState<Pop>(null);
+  const [toast, setToast] = useState("");
+
+  /* load stored state after hydration */
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- localStorage is only readable after hydration */
+    setPrefs(loadPrefs());
+    setLayout(loadLayout());
+    setSaved(loadSaved().includes(article.slug));
+    setHls(loadHighlights(article.slug));
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [article.slug]);
+
+  const say = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast((t) => (t === msg ? "" : t)), 1800);
+  }, []);
+
+  const updatePrefs = (p: Partial<ReadingPrefs>) => {
+    const next = { ...prefs, ...p };
+    setPrefs(next);
+    savePrefs(next);
+  };
+  const updateLayout = (l: Partial<Layout>) => {
+    const next = { ...layout, ...l };
+    setLayout(next);
+    saveLayout(next);
+  };
+  const toggleSaved = useCallback(() => {
+    const list = loadSaved();
+    const on = !list.includes(article.slug);
+    storeSaved(on ? [article.slug, ...list] : list.filter((s) => s !== article.slug));
+    setSaved(on);
+    say(on ? "Saved to your account" : "Removed from saved");
+  }, [article.slug, say]);
+  const commitHls = (list: Highlight[]) => {
+    setHls(list);
+    storeHighlights(article.slug, list);
+  };
+
+  /* header shade, reading progress, tuck bars away while scrolling down */
+  useEffect(() => {
+    let last = window.scrollY;
+    let raf = 0;
+    const tick = () => {
+      raf = 0;
+      const y = window.scrollY;
+      headerRef.current?.classList.toggle("is-scrolled", y > 8);
+      root.current?.classList.toggle("rd--scrolled", y > 8);
+      const body = bodyRef.current;
+      if (body) {
+        const r = body.getBoundingClientRect();
+        const total = r.height - window.innerHeight * 0.6;
+        const p = Math.min(1, Math.max(0, (window.innerHeight * 0.4 - r.top) / Math.max(1, total)));
+        if (barFill.current) barFill.current.style.transform = `scaleX(${p})`;
+        if (leftRef.current) {
+          const mins = Math.max(1, Math.ceil((1 - p) * article.minutes));
+          leftRef.current.textContent = p >= 0.99 ? "Finished" : `${mins} min left`;
+        }
+      }
+      root.current?.classList.toggle("rd--tuck", y > last + 2 && y > 320);
+      if (y < last - 2) root.current?.classList.remove("rd--tuck");
+      last = y;
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+      setPop(null);
+    };
+    tick();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+      cancelAnimationFrame(raf);
+    };
+  }, [article.minutes]);
+
+  /* keyboard: F focus, B bookmark, Esc closes */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") {
+        if (pop) setPop(null);
+        else if (panel) setPanel(null);
+        else if (focus) setFocus(false);
+      } else if (e.key === "f" || e.key === "F") {
+        setPanel(null);
+        setFocus((v) => !v);
+      } else if (e.key === "b" || e.key === "B") toggleSaved();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pop, panel, focus, toggleSaved]);
+
+  /* selecting text inside one paragraph offers the highlight menu */
+  const onSelect = () => {
+    window.setTimeout(() => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      const el = (n: Node) => (n.nodeType === 1 ? (n as Element) : n.parentElement)?.closest<HTMLElement>("[data-b]");
+      const a = el(range.startContainer);
+      if (!a || a !== el(range.endContainer)) return;
+      const pre = document.createRange();
+      pre.selectNodeContents(a);
+      pre.setEnd(range.startContainer, range.startOffset);
+      // snap to whole words so a highlight never cuts a word in half
+      const full = a.textContent ?? "";
+      let start = pre.toString().length;
+      let end = start + range.toString().length;
+      while (start > 0 && /\S/.test(full[start - 1])) start--;
+      while (end < full.length && /\S/.test(full[end])) end++;
+      while (start < end && /\s/.test(full[start])) start++;
+      while (end > start && /\s/.test(full[end - 1])) end--;
+      if (end - start < 2) return;
+      const rect = range.getBoundingClientRect();
+      setPop({ kind: "new", x: rect.left + rect.width / 2, y: rect.top, block: Number(a.dataset.b), start, end, text: full.slice(start, end) });
+    }, 0);
+  };
+
+  const addHighlight = (color: string) => {
+    if (pop?.kind !== "new") return;
+    const keep = hls.filter((h) => h.block !== pop.block || h.end <= pop.start || h.start >= pop.end);
+    commitHls([...keep, { id: `${pop.block}-${pop.start}-${pop.end}`, block: pop.block, start: pop.start, end: pop.end, color, text: pop.text }]);
+    window.getSelection()?.removeAllRanges();
+    setPop(null);
+  };
+  const openMark = (id: string, node: HTMLElement) => {
+    const r = node.getBoundingClientRect();
+    setPop({ kind: "edit", id, x: r.left + r.width / 2, y: r.top });
+  };
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(`"${text}" (${article.title}, ${article.author})`);
+      say("Quote copied");
+    } catch {}
+    window.getSelection()?.removeAllRanges();
+    setPop(null);
+  };
+  const jumpTo = (id: string) => {
+    setPanel(null);
+    const m = root.current?.querySelector<HTMLElement>(`[data-hl="${id}"]`);
+    if (!m) return;
+    m.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    m.classList.remove("is-flash");
+    void m.offsetWidth;
+    m.classList.add("is-flash");
+  };
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.from(".rd-head > *", { y: 22, opacity: 0, duration: 0.9, ease: "expo.out", stagger: 0.07 });
+        gsap.from(".rd-cover", { opacity: 0, y: 16, duration: 1.1, ease: "power3.out", delay: 0.15 });
+      });
+      return () => mm.revert();
+    },
+    { scope: root },
+  );
+
+  const css = palettes[prefs.palette].css;
+  const family = READING_FONTS.find((f) => f.id === prefs.font)!.family;
+  const editing = pop?.kind === "edit" ? hls.find((h) => h.id === pop.id) : undefined;
+  let imgIndex = 0;
+
+  const renderBlock = (b: Block, i: number) => {
+    const mine = hls.filter((h) => h.block === i);
+    switch (b.type) {
+      case "h2":
+        return <h2 key={i}>{b.text}</h2>;
+      case "quote":
+        return (
+          <blockquote key={i} data-b={i}>
+            <Marked text={b.text} hls={mine} onMark={openMark} />
+          </blockquote>
+        );
+      case "img": {
+        const side = imgIndex++ % 2 === 0 ? "r" : "l";
+        return (
+          <figure key={i} className="rd-fig" data-side={side}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local dummy photos */}
+            <img src={b.src} alt="" loading="lazy" />
+            <figcaption>{b.caption}</figcaption>
+          </figure>
+        );
+      }
+      default:
+        return (
+          <p key={i} data-b={i}>
+            <Marked text={b.text} hls={mine} onMark={openMark} />
+          </p>
+        );
+    }
+  };
+
+  return (
+    <div
+      ref={root}
+      className={`landing explore reader ${readingFontVars} ${focus ? "rd--focus" : ""}`}
+      style={{ ...(css as React.CSSProperties), ["--room" as string]: roomColor(article.room) }}
+    >
+      <SiteHeader headerRef={headerRef} />
+
+      {/* reading toolbar */}
+      <div className="rd-bar tex" data-texture={prefs.texture} inert={focus}>
+        <div className="rd-bar__in">
+          <Link className="rd-back" href={`/rooms/${roomSlug(article.room)}`}>
+            <Icon name="back" />
+            <span>{article.room}</span>
+          </Link>
+          <span className="rd-left" ref={leftRef} aria-live="off">
+            {article.minutes} min read
+          </span>
+          <div className="rd-tools">
+            <button type="button" className="rd-tool" aria-pressed={panel === "notes"} onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-label="Your highlights">
+              <Icon name="marker" />
+              {hls.length > 0 && <span className="rd-count">{hls.length}</span>}
+            </button>
+            <button type="button" className="rd-tool" aria-pressed={saved} onClick={toggleSaved} aria-label={saved ? "Remove bookmark" : "Bookmark this story"}>
+              <Icon name="bookmark" filled={saved} />
+            </button>
+            <button type="button" className="rd-tool" aria-pressed={panel === "display"} onClick={() => setPanel(panel === "display" ? null : "display")} aria-label="Reading settings">
+              <Icon name="type" />
+            </button>
+            <button type="button" className="rd-tool rd-tool--label" onClick={() => (setPanel(null), setFocus(true))} aria-label="Hide panels and read">
+              <Icon name="focus" />
+              <span>Focus</span>
+            </button>
+          </div>
+        </div>
+        <span className="rd-progress" aria-hidden="true">
+          <span ref={barFill} />
+        </span>
+      </div>
+
+      <main className="rd-page tex" data-texture={prefs.texture}>
+        <article
+          className="rd-article"
+          data-align={layout.align}
+          data-width={layout.width}
+          data-leading={layout.leading}
+          data-images={layout.images}
+          data-size={prefs.size}
+          style={{ ["--rd-font" as string]: family }}
+        >
+          <header className="rd-head">
+            <Link className="rd-room" href={`/rooms/${roomSlug(article.room)}`}>
+              {article.room}
+            </Link>
+            <h1>{article.title}</h1>
+            <p className="rd-dek">{article.taste}</p>
+            <p className="rd-byline">
+              <span className="rd-avatar" aria-hidden="true">
+                {article.author
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")}
+              </span>
+              <span>
+                <strong>{article.author}</strong>
+                <span className="rd-meta">
+                  {article.published} · {article.minutes} min read
+                </span>
+              </span>
+            </p>
+          </header>
+
+          {layout.images !== "off" && (
+            <figure className="rd-cover">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local dummy photos */}
+              <img src={article.image} alt="" />
+            </figure>
+          )}
+
+          <div className="rd-body" ref={bodyRef} onMouseUp={onSelect} onTouchEnd={onSelect} onKeyUp={(e) => e.shiftKey && onSelect()}>
+            {article.blocks.map(renderBlock)}
+          </div>
+
+          <footer className="rd-end">
+            <span className="rd-fin" aria-hidden="true">
+              ❦
+            </span>
+            <div className="rd-end__actions">
+              <button type="button" className="ac-btn ac-btn--solid" onClick={toggleSaved} aria-pressed={saved}>
+                <Icon name="bookmark" filled={saved} />
+                {saved ? "Saved" : "Save for later"}
+              </button>
+              <Link className="ac-btn" href="/account#highlights">
+                Your highlights
+              </Link>
+            </div>
+          </footer>
+        </article>
+
+        {more.length > 0 && (
+          <section className="rd-more" aria-labelledby="rd-more-t" inert={focus}>
+            <h2 id="rd-more-t">More from {article.room}</h2>
+            <div className="rd-more__grid">
+              {more.map((s) => (
+                <Link key={s.slug} href={`/articles/${s.slug}`} className="rd-card">
+                  {s.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- local dummy photos
+                    <img src={s.image} alt="" loading="lazy" />
+                  ) : (
+                    <span className="rd-card__blank" />
+                  )}
+                  <span className="rd-card__t">{s.title}</span>
+                  <span className="rd-meta">
+                    {s.author} · {s.minutes} min
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* leave focus mode */}
+      {focus && (
+        <button type="button" className="rd-exit" onClick={() => setFocus(false)}>
+          <Icon name="close" />
+          Show panels
+        </button>
+      )}
+
+      {/* highlight menu */}
+      {pop && (
+        <div className="rd-pop" role="toolbar" aria-label="Highlight" style={{ left: pop.x, top: pop.y }} onMouseDown={(e) => e.preventDefault()}>
+          {HIGHLIGHT_COLORS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="rd-dot"
+              style={{ background: c.value }}
+              aria-label={`Highlight ${c.name}`}
+              aria-pressed={editing?.color === c.value}
+              onClick={() => (pop.kind === "new" ? addHighlight(c.value) : (commitHls(hls.map((h) => (h.id === pop.id ? { ...h, color: c.value } : h))), setPop(null)))}
+            />
+          ))}
+          <span className="rd-pop__sep" />
+          <button type="button" className="rd-pop__btn" onClick={() => copy(pop.kind === "new" ? pop.text : (editing?.text ?? ""))} aria-label="Copy quote">
+            <Icon name="copy" />
+          </button>
+          {pop.kind === "edit" && (
+            <button type="button" className="rd-pop__btn" onClick={() => (commitHls(hls.filter((h) => h.id !== pop.id)), setPop(null))} aria-label="Remove highlight">
+              <Icon name="trash" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* side panel */}
+      <div className={`rd-scrim ${panel ? "is-open" : ""}`} onClick={() => setPanel(null)} aria-hidden="true" />
+      <aside className={`rd-panel ${panel ? "is-open" : ""}`} aria-label={panel === "notes" ? "Your highlights" : "Reading settings"} inert={!panel}>
+        <div className="rd-panel__head">
+          <h2>{panel === "notes" ? "Highlights" : "Reading settings"}</h2>
+          <button type="button" className="rd-tool" onClick={() => setPanel(null)} aria-label="Close">
+            <Icon name="close" />
+          </button>
+        </div>
+
+        {panel === "notes" ? (
+          hls.length ? (
+            <ul className="rd-notes">
+              {[...hls]
+                .sort((a, b) => a.block - b.block || a.start - b.start)
+                .map((h) => (
+                  <li key={h.id}>
+                    <button type="button" className="rd-note" onClick={() => jumpTo(h.id)}>
+                      <mark style={{ background: h.color }}>{h.text}</mark>
+                    </button>
+                    <button type="button" className="rd-note__rm" onClick={() => commitHls(hls.filter((x) => x.id !== h.id))} aria-label="Remove highlight">
+                      <Icon name="trash" />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="rd-empty">Select any sentence in the story to highlight it. Your highlights stay here and on your account.</p>
+          )
+        ) : (
+          <div className="rd-settings">
+            <fieldset className="rd-field">
+              <legend>Colour</legend>
+              <div className="ac-swatches">
+                {(Object.keys(palettes) as PaletteName[]).map((name) => (
+                  <button key={name} type="button" className="ac-swatch" aria-pressed={prefs.palette === name} onClick={() => updatePrefs({ palette: name })}>
+                    <span style={{ background: palettes[name].css["--background"], color: palettes[name].css["--foreground"], borderColor: palettes[name].css["--border"] }}>Aa</span>
+                    {palettes[name].label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <Seg label="Text size" value={prefs.size} options={[["s", "Small"], ["m", "Medium"], ["l", "Large"]]} onChange={(size) => updatePrefs({ size })} />
+
+            <fieldset className="rd-field">
+              <legend>Typeface</legend>
+              <div className="ac-fonts">
+                {READING_FONTS.map((f) => (
+                  <button key={f.id} type="button" className="ac-font" aria-pressed={prefs.font === f.id} onClick={() => updatePrefs({ font: f.id })}>
+                    <span className="ac-font__aa" style={{ fontFamily: f.family }}>
+                      Ag
+                    </span>
+                    <span className="ac-font__name">{f.name}</span>
+                    <span className="ac-font__note">{f.note}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <Seg label="Alignment" value={layout.align} options={[["left", "Left"], ["justify", "Justified"]]} onChange={(align) => updateLayout({ align })} />
+            <Seg label="Line spacing" value={layout.leading} options={[["tight", "Tight"], ["normal", "Normal"], ["loose", "Airy"]]} onChange={(leading) => updateLayout({ leading })} />
+            <Seg label="Column width" value={layout.width} options={[["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]]} onChange={(width) => updateLayout({ width })} />
+
+            <fieldset className="rd-field">
+              <legend>Images</legend>
+              <div className="rd-imgs">
+                {(
+                  [
+                    ["column", "In column"],
+                    ["wrap", "Wrapped"],
+                    ["wide", "Wide"],
+                    ["off", "Text only"],
+                  ] as const
+                ).map(([v, name]) => (
+                  <button key={v} type="button" className="rd-img-opt" aria-pressed={layout.images === v} onClick={() => updateLayout({ images: v })}>
+                    <span className="rd-img-opt__ico" data-mode={v} aria-hidden="true">
+                      <i />
+                      <b />
+                      <b />
+                      <b />
+                    </span>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="rd-field">
+              <legend>Page texture</legend>
+              <div className="ac-textures">
+                {READING_TEXTURES.map((t) => (
+                  <button key={t.id} type="button" className="ac-texture" aria-pressed={prefs.texture === t.id} onClick={() => updatePrefs({ texture: t.id })}>
+                    <span className="ac-texture__chip tex" data-texture={t.id} style={{ background: css["--background"] }} />
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <button type="button" className="ac-link rd-reset" onClick={() => (updatePrefs(DEFAULT_PREFS), updateLayout(DEFAULT_LAYOUT))}>
+              Reset to default
+            </button>
+            <p className="rd-hint">
+              Shortcuts: <kbd>F</kbd> focus, <kbd>B</kbd> bookmark, <kbd>Esc</kbd> close.
+            </p>
+          </div>
+        )}
+      </aside>
+
+      <p className={`rd-toast ${toast ? "is-on" : ""}`} role="status" aria-live="polite">
+        {toast}
+      </p>
+    </div>
+  );
+}

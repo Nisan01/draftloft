@@ -36,6 +36,11 @@ Lifestyle `#8B9A6E`, Fiction `#37372F`. Use them for small accents only (pins, t
 Reading modes are the six palettes in `lib/theme/palettes.ts` (Ink, Sage, Plum, Amber, Blue,
 High contrast). Never invent a mode the product does not have (there is no dark mode).
 
+On top of the palette a reader may pick a **typeface** (Fraunces, Literata, Garamond, Lora,
+Source Serif, Geist, Atkinson; default Literata) and a **page texture** (Clean, Paper, Old book,
+Vintage, Parchment, Linen, Notebook; default Paper). Textures are pure CSS overlays (`.tex[data-texture]`
+in `components/account/account.css`), never image files, and must stay subtle enough to read on.
+
 Avoid: gradients as decoration, glassmorphism, neon, pure black backgrounds.
 
 ## 3. Typography

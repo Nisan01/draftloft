@@ -18,6 +18,10 @@ database and uploads are not wired yet.
 | Landing fallbacks (reduced motion, no WebGL, calm) | ✅ Done | `draftloft-landing.tsx` |
 | Header / footer | ✅ Done | `components/site/` |
 | Reading modes (palettes) | ✅ UI works, saved in localStorage | `components/theme/`, `lib/theme/` |
+| Explore page (pinboard, 6 fixed layouts) | ✅ Done, dummy content | `components/explore/`, `app/explore` |
+| Rooms page (3D books) + Room pages | ✅ Done, dummy content | `components/rooms/`, `app/rooms` |
+| Account page (demo) | 🟡 UI only, localStorage, no backend | `components/account/`, `app/account` |
+| Reading prefs (font, texture, size) | 🟡 Saved; not yet applied in article reader | `lib/theme/reading-fonts.ts` |
 | Feed & discovery | 🟡 Sample data | `app/feed`, `lib/utils/mock-data.ts` |
 | Article reader | 🟡 UI, sample data | `app/articles/[slug]`, `app/_reader` |
 | Editor / publishing | 🟡 UI shell | `app/write`, `app/editor`, `app/_writer` |

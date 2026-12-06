@@ -198,6 +198,14 @@ developer machine can show fewer animations than expected.
 - **Server actions:** `app/actions/*` hold the intended mutations (articles, comments, moderation…).
 - **Reading modes:** `ThemeProvider` applies the palette saved in `localStorage`
   (`draftloft-palette`) as CSS variables on `<html>`; `PaletteSwitcher` changes it.
+- **Reading preferences (Account page):** `ReadingMode` in `components/account/account-page.tsx`
+  saves `{palette, size, font, texture}` to `localStorage` (`draftloft-reading`, plus
+  `draftloft-palette`). Fonts and texture lists live in `lib/theme/reading-fonts.ts`
+  (`READING_FONTS`, `READING_TEXTURES`, `readingFontVars`); texture CSS is `.tex[data-texture]`.
+  To add a font: load it with `next/font/google` there and add an entry. To add a texture: add an
+  entry and a `.tex[data-texture="id"]` rule. Not yet applied on the article reader (pending).
+- **Other localStorage keys:** `draftloft-profile` (demo profile edits), `draftloft-room-tone`
+  (temporary Room card colour picker).
 
 ## 5. Environment
 

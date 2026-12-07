@@ -6,7 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
-import { ROOMS } from "@/components/explore/content";
+import { ROOMS, type Room } from "@/components/explore/content";
 import { RoomBook } from "./room-book";
 import "../landing/landing.css";
 import "../explore/explore.css";
@@ -14,7 +14,7 @@ import "./rooms.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export function RoomsPage() {
+export function RoomsPage({ counts }: { counts?: Partial<Record<Room, number>> } = {}) {
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -56,7 +56,7 @@ export function RoomsPage() {
           </div>
           <div className="rbooks">
             {ROOMS.map((r) => (
-              <RoomBook key={r.name} room={r.name} />
+              <RoomBook key={r.name} room={r.name} count={counts?.[r.name]} />
             ))}
           </div>
         </section>

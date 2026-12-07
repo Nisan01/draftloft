@@ -26,9 +26,9 @@ const COVER: Record<Room, string> = {
  * cloth cover, Room name, short rule, and a tipped-in photograph. Turned slightly to show
  * the spine; on hover it turns to face you and lifts.
  */
-export function RoomBook({ room, compact = false }: { room: Room; compact?: boolean }) {
+export function RoomBook({ room, compact = false, count: known }: { room: Room; compact?: boolean; count?: number }) {
   const card = useRef<HTMLAnchorElement>(null);
-  const count = storiesFor(room).length;
+  const count = known ?? storiesFor(room).length;
   const color = COVER[room];
 
   useEffect(() => {

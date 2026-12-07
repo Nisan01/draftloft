@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExplorePage } from "@/components/explore/explore-page";
 import { ROOMS, roomFromSlug, roomSlug } from "@/components/explore/content";
+import { getRoomStories } from "@/lib/db/queries/stories";
+
+export const revalidate = 60;
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -17,5 +20,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RoomPage({ params }: Props) {
   const room = roomFromSlug((await params).slug);
   if (!room) notFound();
-  return <ExplorePage room={room} />;
+  const stories = await getRoomStories(roomSlug(room));
+  return <ExplorePage room={room} stories={stories} />;
 }

@@ -29,7 +29,10 @@ export type Story = {
   image?: string;
 };
 
-const img = (room: Room, n: number) => `/rooms/${ROOMS.find((r) => r.name === room)!.photos[(n - 1) % 3]}.jpg`;
+const img = (room: Room, n: number) => {
+  const photos = ROOMS.find((r) => r.name === room)!.photos;
+  return `/rooms/${photos[(n - 1) % photos.length]}.jpg`;
+};
 export const roomCover = (room: Room) => img(room, 1);
 
 export const STORIES: Story[] = [

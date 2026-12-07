@@ -1,0 +1,98 @@
+/**
+ * Phase 1 read queries. They return the same `Story` / `Article` shapes the UI already uses,
+ * so Explore, Rooms and the reader did not need to change.
+ *
+ * Every page needs one database round trip (Neon over HTTP takes about 300 ms from the owner's
+ * location), and results are cached for 60s under the "stories" tag (works in dev too).
+ * Call revalidateTag("stories") after publishing.
+ */
+const cached = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, key: string) =>
+  unstable_cache(fn, ["stories", key], { revalidate: 60, tags: ["stories"] });
+import { and, count, desc, eq, ne, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { articles, getDb, rooms, users } from "@/lib/db";
+import type { Room, Story } from "@/components/explore/content";
+import type { Article, Block } from "@/components/reader/article-data";
+
+const storyColumns = {
+  slug: articles.slug,
+  title: articles.title,
+  taste: articles.excerpt,
+  author: users.name,
+  room: rooms.name,
+  minutes: articles.readTime,
+  image: articles.coverImage,
+};
+
+type Row = { slug: string; title: string; taste: string; author: string | null; room: string | null; minutes: number; image: string | null };
+
+const toStory = (r: Row): Story => ({
+  slug: r.slug,
+  title: r.title,
+  taste: r.taste,
+  author: r.author ?? "Anonymous",
+  room: (r.room ?? "Lifestyle") as Room,
+  minutes: r.minutes,
+  image: r.image ?? undefined,
+});
+
+function published() {
+  return getDb()
+    .select(storyColumns)
+    .from(articles)
+    .innerJoin(users, eq(articles.authorId, users.id))
+    .leftJoin(rooms, eq(articles.roomId, rooms.id));
+}
+
+/** Explore: featured story first, then the newest (18 fills the board in layouts.ts). One query. */
+export const getExploreStories = cached(async (limit: number = 18) => {
+  const rows = await published()
+    .where(eq(articles.status, "published"))
+    .orderBy(desc(articles.featured), desc(articles.publishedAt))
+    .limit(limit);
+  const stories = rows.map(toStory);
+  const feature = stories.find((s) => s.image) ?? stories[0];
+  return { stories, feature };
+}, "explore");
+
+/** One Room's stories (by Room slug). */
+export const getRoomStories = cached(async (roomSlug: string, limit: number = 18) => {
+  const rows = await published()
+    .where(and(eq(articles.status, "published"), eq(rooms.slug, roomSlug)))
+    .orderBy(desc(articles.featured), desc(articles.publishedAt))
+    .limit(limit);
+  return rows.map(toStory);
+}, "room");
+
+/** Published story counts per Room name. */
+export const getRoomCounts = cached(async () => {
+  const rows = await getDb()
+    .select({ name: rooms.name, n: count(articles.id) })
+    .from(rooms)
+    .leftJoin(articles, and(eq(articles.roomId, rooms.id), eq(articles.status, "published")))
+    .groupBy(rooms.name);
+  return Object.fromEntries(rows.map((r) => [r.name, r.n])) as Record<Room, number>;
+}, "counts");
+
+/** A full article for the reader plus up to three more from its Room, fetched in parallel. */
+export const getArticleForReader = cached(async (slug: string): Promise<{ article: Article; more: Story[] } | null> => {
+  const db = getDb();
+  const roomOf = db.select({ id: articles.roomId }).from(articles).where(eq(articles.slug, slug));
+  const [[r], moreRows] = await Promise.all([
+    db
+      .select({ ...storyColumns, content: articles.content, publishedAt: articles.publishedAt, roomCover: rooms.coverImage })
+      .from(articles)
+      .innerJoin(users, eq(articles.authorId, users.id))
+      .leftJoin(rooms, eq(articles.roomId, rooms.id))
+      .where(and(eq(articles.slug, slug), eq(articles.status, "published")))
+      .limit(1),
+    published()
+      .where(and(eq(articles.status, "published"), sql`${articles.roomId} = (${roomOf})`, ne(articles.slug, slug)))
+      .orderBy(desc(articles.publishedAt))
+      .limit(3),
+  ]);
+  if (!r) return null;
+  const blocks: Block[] = r.content?.blocks ?? [];
+  const date = new Date(r.publishedAt ?? Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return { article: { ...toStory(r), image: r.image ?? r.roomCover ?? "", published: date, blocks }, more: moreRows.map(toStory) };
+}, "article");

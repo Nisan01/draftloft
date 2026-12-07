@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
@@ -11,6 +12,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import type { EditorView } from "@tiptap/pm/view";
 import { SiteHeader } from "@/components/site/header";
+import { publishArticle } from "@/app/actions/articles";
 import { ROOMS, roomColor, type Room } from "@/components/explore/content";
 import { palettes } from "@/lib/theme/palettes";
 import { READING_FONTS, readingFontVars } from "@/lib/theme/reading-fonts";
@@ -36,23 +38,31 @@ function loadDraft(): Draft {
   }
 }
 
-/** Shrink a picked or dropped image so drafts stay small enough for localStorage. */
-function readImage(file: File, max = 1600): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = reject;
-    img.src = url;
-  });
+/**
+ * Shrink a picked or dropped image to a few hundred KB: resize to `max` px on the long side,
+ * encode as WebP (JPEG where the browser cannot write WebP), and step quality down until it
+ * fits `budget` KB. Quality stays at or above 0.6, where photos still look clean.
+ */
+async function readImage(file: File, max = 1400, budget = 220): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  const ctx = c.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+
+  const webp = c.toDataURL("image/webp", 0.8).startsWith("data:image/webp");
+  const type = webp ? "image/webp" : "image/jpeg";
+  const kb = (url: string) => (url.length * 3) / 4 / 1024;
+  let out = "";
+  for (const q of [0.8, 0.72, 0.65, 0.6]) {
+    out = c.toDataURL(type, q);
+    if (kb(out) <= budget) break;
+  }
+  return out;
 }
 
 const imageFiles = (list?: FileList | null) => Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
@@ -240,6 +250,8 @@ export function WriterPage() {
   const [preview, setPreview] = useState(false);
   const [dragCover, setDragCover] = useState(false);
   const [toast, setToast] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const router = useRouter();
 
   const say = useCallback((msg: string) => {
     setToast(msg);
@@ -356,7 +368,7 @@ export function WriterPage() {
 
   const setCover = async (files: File[]) => {
     if (!files[0]) return;
-    persist({ cover: await readImage(files[0], 2000) });
+    persist({ cover: await readImage(files[0], 1600, 280) });
   };
 
   const counts = useEditorState({
@@ -375,10 +387,25 @@ export function WriterPage() {
   const minutes = Math.max(1, Math.round(words / 230));
   const ready = draft.title.trim().length > 0 && counts.words > 0;
 
-  const publish = () => {
+  const publish = async () => {
+    if (publishing) return;
     if (!ready) return say("Add a title and a few lines first.");
     if (!draft.room) return say("Pick a Room so readers can find your story.");
-    say("Publishing opens once accounts are connected. Your draft is saved on this device.");
+    if (!editor) return;
+    const input = { title: draft.title, subtitle: draft.dek, room: draft.room, cover: draft.cover, doc: editor.getJSON() };
+    // Images travel inside the story until uploads exist; server actions accept about 1 MB.
+    if (JSON.stringify(input).length > 950_000) return say("This story has too many images to publish for now. Remove one or two and try again.");
+    setPublishing(true);
+    try {
+      const res = await publishArticle(input);
+      if (!res.ok) return say(res.error);
+      localStorage.removeItem(KEY);
+      router.push(`/articles/${res.slug}`);
+    } catch {
+      say("Could not publish right now. Your draft is still saved on this device.");
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const css = palettes[prefs.palette].css;
@@ -417,8 +444,8 @@ export function WriterPage() {
               <Icon name={preview ? "pen" : "eye"} />
               <span>{preview ? "Edit" : "Preview"}</span>
             </button>
-            <button type="button" className="wr-publish" onClick={publish} aria-disabled={!ready}>
-              Publish
+            <button type="button" className="wr-publish" onClick={() => void publish()} aria-disabled={!ready || publishing} aria-busy={publishing}>
+              {publishing ? "Publishing" : "Publish"}
             </button>
           </div>
         </div>

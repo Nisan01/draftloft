@@ -239,9 +239,13 @@ const TONES = [
 type Tone = (typeof TONES)[number]["id"];
 
 /** Explore (all Rooms), or one Room's page when `room` is given. */
-export function ExplorePage({ room: only }: { room?: Room } = {}) {
-  const base = useMemo(() => (only ? storiesFor(only) : STORIES), [only]);
-  const feature = useMemo(() => (only ? base.find((s) => s.image && s.minutes >= 7) ?? base.find((s) => s.image)! : FEATURE), [only, base]);
+export function ExplorePage({ room: only, stories, feature: given }: { room?: Room; stories?: Story[]; feature?: Story } = {}) {
+  // `stories` comes from the database; the dummy content is only a fallback.
+  const base = useMemo(() => (stories?.length ? stories : only ? storiesFor(only) : STORIES), [stories, only]);
+  const feature = useMemo(
+    () => given ?? (only || stories?.length ? base.find((s) => s.image && s.minutes >= 7) ?? base.find((s) => s.image) ?? base[0] : FEATURE),
+    [given, only, stories, base],
+  );
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [room, setRoom] = useState<Room | "All">(only ?? "All");

@@ -123,7 +123,7 @@ Draft Loft is currently a Next.js front-end/product scaffold with sample data. I
 | Search API | Working against local mock article data |
 | Theme and preferences | Front-end components available |
 | Authentication | Placeholder; NextAuth not yet integrated |
-| Database | Drizzle configuration exists; schema is still a starter table |
+| Database | Neon + Drizzle: users (NextAuth-ready), rooms, articles, tags; seeded; Explore, Rooms and reader read from it |
 | Media uploads | UploadThing integration is pending |
 | Persistence | Production database integration is pending |
 

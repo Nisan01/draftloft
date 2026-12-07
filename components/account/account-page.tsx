@@ -6,13 +6,14 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
-import { STORIES, roomColor, type Room, type Story } from "@/components/explore/content";
+import { roomColor, type Room, type Story } from "@/components/explore/content";
 import { RoomBook } from "@/components/rooms/room-book";
 import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
-import { READING_FONTS, READING_TEXTURES, readingFontVars, type ReadingFont, type ReadingTexture } from "@/lib/theme/reading-fonts";
-import { findStory } from "@/components/reader/article-data";
-import { DEFAULT_SAVED, loadSaved, storeSaved, type Highlight } from "@/components/reader/store";
+import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
+import { DEFAULT_PREFS, importLocalOnce, loadPrefs, savePrefs, type ReadingPrefs } from "@/components/reader/store";
+import { importLocalData, savePreferences, setBookmark } from "@/app/actions/reader";
+import type { AccountData } from "@/lib/db/queries/account";
 import "../landing/landing.css";
 import "../explore/explore.css";
 import "./account.css";
@@ -29,41 +30,13 @@ const DEFAULT_PROFILE: Profile = {
 };
 const JOINED = "Reading since March 2026";
 
-const story = (slug: string) => (STORIES.find((s) => s.slug === slug) ?? findStory(slug))!;
-
-const READING = [
-  { slug: "salt-roads", progress: 0.62 },
-  { slug: "the-clockmaker", progress: 0.35 },
-  { slug: "teaching-my-gran-to-code", progress: 0.8 },
-  { slug: "notebooks-i-never-finished", progress: 0.15 },
-  { slug: "an-island-without-roads", progress: 0.48 },
-  { slug: "the-last-letter", progress: 0.9 },
-];
-
-
-const HIGHLIGHTS = [
-  { slug: "night-train-to-lviv", text: "The conductor brought tea at 2am and told me which station his grandmother was born near.", color: "#e9dca8" },
-  { slug: "the-lighthouse-keepers-daughter", text: "She counted ships the way other children counted sheep.", color: "#cfe0c4" },
-  { slug: "slow-mornings", text: "No phone until the kettle boils. It sounds small. It changed how my whole day starts.", color: "#e6d2e0" },
-  { slug: "clay-and-patience", text: "My first hundred bowls cracked in the kiln. Bowl one hundred and one did not.", color: "#d4e1ea" },
-];
-
-const HISTORY = [
-  { when: "Today", slug: "one-pan-sundays" },
-  { when: "Yesterday", slug: "my-first-pull-request" },
-  { when: "Yesterday", slug: "the-lighthouse-keepers-daughter" },
-  { when: "28 Nov", slug: "slow-mornings" },
-  { when: "26 Nov", slug: "learning-to-draw-at-40" },
-  { when: "24 Nov", slug: "a-blue-i-cannot-buy" },
-];
-
-const MY_ROOMS: Room[] = ["Travel", "Fiction", "Poetry", "Food"];
-
-const MY_WRITING = [
-  { title: "The year I learned to listen", status: "Draft", meta: "Edited 2 hours ago · 1,240 words" },
-  { title: "What my grandmother kept in her coat", status: "Published", meta: "In Lifestyle · 312 reads" },
-  { title: "Notes from a night bus", status: "Draft", meta: "Edited 3 days ago · 480 words" },
-];
+/** "Today", "Yesterday" or "28 Nov". */
+function when(iso: string) {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(new Date()) - day(d)) / 86400000);
+  return diff === 0 ? "Today" : diff === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
 
 const SECTIONS = [
   ["continue", "Continue reading"],
@@ -204,35 +177,23 @@ function EditProfile({ open, profile, onClose, onSave }: { open: boolean; profil
 
 /* ------------------------------------------------------------------ reading mode */
 
-type ReadingPrefs = { palette: PaletteName; size: "s" | "m" | "l"; font: ReadingFont; texture: ReadingTexture };
-const DEFAULT_PREFS: ReadingPrefs = { palette: "amber", size: "m", font: "literata", texture: "paper" };
-
-function ReadingMode() {
+function ReadingMode({ initial }: { initial: Partial<ReadingPrefs> | null }) {
   const [prefs, setPrefs] = useState<ReadingPrefs>(DEFAULT_PREFS);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("draftloft-reading");
-      const palette = localStorage.getItem("draftloft-palette") as PaletteName | null;
-      const stored = raw ? JSON.parse(raw) : {};
-      const next: ReadingPrefs = {
-        ...DEFAULT_PREFS,
-        ...(["s", "m", "l"].includes(stored.size) ? { size: stored.size } : {}),
-        ...(READING_FONTS.some((f) => f.id === stored.font) ? { font: stored.font } : {}),
-        ...(READING_TEXTURES.some((t) => t.id === stored.texture) ? { texture: stored.texture } : {}),
-        ...(palette && palettes[palette] ? { palette } : {}),
-      };
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- load saved preferences after hydration
-      setPrefs(next);
-    } catch {}
-  }, []);
+    // database first; this browser's copy if the account has none yet
+    const next = initial ? { ...loadPrefs(), ...initial } : loadPrefs();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preferences after hydration
+    setPrefs(next);
+    savePrefs(next);
+  }, [initial]);
 
   const update = (p: Partial<ReadingPrefs>) => {
     const next = { ...prefs, ...p };
     setPrefs(next);
-    localStorage.setItem("draftloft-reading", JSON.stringify(next));
-    localStorage.setItem("draftloft-palette", next.palette);
+    savePrefs(next);
+    void savePreferences({ prefs: next });
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1600);
   };
@@ -331,30 +292,26 @@ function ReadingMode() {
 
 /* ------------------------------------------------------------------ page */
 
-export function AccountPage() {
+export function AccountPage({ data }: { data: AccountData }) {
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [editing, setEditing] = useState(false);
-  const [saved, setSavedState] = useState<string[]>(DEFAULT_SAVED);
-  const [myHighlights, setMyHighlights] = useState<{ slug: string; text: string; color: string }[]>([]);
-  const setSaved = (fn: (v: string[]) => string[]) =>
-    setSavedState((v) => {
-      const next = fn(v);
-      storeSaved(next);
-      return next;
-    });
+  const [savedStories, setSavedStories] = useState<Story[]>(data.saved);
+  const unsave = (slug: string) => {
+    setSavedStories((v) => v.filter((x) => x.slug !== slug));
+    void setBookmark(slug, false);
+  };
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect -- saved stories and highlights from the reader, after hydration */
-    setSavedState(loadSaved().filter((s) => story(s)));
-    try {
-      const all = JSON.parse(localStorage.getItem("draftloft-highlights") ?? "{}") as Record<string, Highlight[]>;
-      setMyHighlights(Object.entries(all).flatMap(([slug, list]) => (story(slug) ? list.map((h) => ({ slug, text: h.text, color: h.color })) : [])).reverse());
-    } catch {}
-    /* eslint-enable react-hooks/set-state-in-effect */
+    // move anything this browser saved before Phase 2 into the account, then show it
+    void importLocalOnce(async (d) => {
+      await importLocalData(d);
+      window.location.reload();
+    });
     try {
       const raw = localStorage.getItem("draftloft-profile");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- profile stays in this browser until accounts exist
       if (raw) setProfile({ ...DEFAULT_PROFILE, ...JSON.parse(raw) });
     } catch {}
   }, []);
@@ -397,8 +354,7 @@ export function AccountPage() {
     { scope: root },
   );
 
-  const reading = READING.map((r) => ({ s: story(r.slug), progress: r.progress }));
-  const savedStories = saved.map(story);
+  const reading = data.reading.map((r) => ({ s: r.story, progress: r.progress }));
 
   return (
     <div className="landing explore account-page" ref={root}>
@@ -437,6 +393,11 @@ export function AccountPage() {
         {/* continue reading */}
         <section id="continue" className="ex-sec ac-sec" aria-labelledby="continue-t">
           <SectionHead id="continue" title="Continue reading" />
+          {reading.length === 0 && (
+            <p className="ex-empty">
+              Stories you start will wait for you here. <Link href="/explore">Explore stories</Link>
+            </p>
+          )}
           <div className="ac-grid">
             {reading.map(({ s, progress }) => (
               <article key={s.slug} className="ac-card" data-reveal>
@@ -482,7 +443,7 @@ export function AccountPage() {
                     <p className="ex-taste ac-clamp">{s.taste}</p>
                     <div className="ac-card__foot">
                       <span>{s.minutes} min read</span>
-                      <button type="button" className="ac-unsave" aria-label={`Remove ${s.title} from saved`} onClick={() => setSaved((v) => v.filter((x) => x !== s.slug))}>
+                      <button type="button" className="ac-unsave" aria-label={`Remove ${s.title} from saved`} onClick={() => unsave(s.slug)}>
                         <svg viewBox="0 0 16 16" aria-hidden="true">
                           <path d="M4 2.5h8v11L8 10.5l-4 3z" fill="currentColor" />
                         </svg>
@@ -503,9 +464,10 @@ export function AccountPage() {
         {/* highlights */}
         <section id="highlights" className="ex-sec ac-sec" aria-labelledby="highlights-t">
           <SectionHead id="highlights" title="Highlights" />
+          {data.highlights.length === 0 && <p className="ex-empty">Select any sentence while reading to highlight it. Your highlights will collect here.</p>}
           <div className="ac-highlights">
-            {[...myHighlights, ...HIGHLIGHTS].map((h, i) => {
-              const s = story(h.slug);
+            {data.highlights.map((h, i) => {
+              const s = { slug: h.slug, title: h.title, author: h.author };
               return (
                 <figure key={`${h.slug}-${i}`} className="ac-hl" data-reveal>
                   <blockquote>
@@ -529,7 +491,7 @@ export function AccountPage() {
         <section id="reading-mode" className="ex-sec ac-sec" aria-labelledby="reading-mode-t">
           <SectionHead id="reading-mode" title="Reading mode" />
           <div data-reveal>
-            <ReadingMode />
+            <ReadingMode initial={data.prefs as Partial<ReadingPrefs> | null} />
           </div>
         </section>
 
@@ -540,8 +502,13 @@ export function AccountPage() {
               Find more Rooms <Arrow />
             </Link>
           </SectionHead>
+          {data.myRooms.length === 0 && (
+            <p className="ex-empty">
+              Open any Room and choose <strong>Add to my Rooms</strong> to keep it here. <Link href="/rooms">Browse Rooms</Link>
+            </p>
+          )}
           <div className="ac-rooms" data-reveal>
-            {MY_ROOMS.map((r) => (
+            {data.myRooms.map((r) => (
               <RoomBook key={r} room={r} compact />
             ))}
           </div>
@@ -550,19 +517,24 @@ export function AccountPage() {
         {/* history */}
         <section id="history" className="ex-sec ac-sec" aria-labelledby="history-t">
           <SectionHead id="history" title="Reading history">
-            <span className="ac-count">12 stories this month</span>
+            <span className="ac-count">
+              {data.historyThisMonth} {data.historyThisMonth === 1 ? "story" : "stories"} this month
+            </span>
           </SectionHead>
+          {data.history.length === 0 && <p className="ex-empty">The stories you read will be listed here.</p>}
           <ol className="ac-history">
-            {HISTORY.map((h, i) => {
-              const s = story(h.slug);
+            {data.history.map((h) => {
+              const s = h.story;
               return (
-                <li key={`${h.slug}-${i}`} data-reveal>
-                  <span className="ac-history__when">{h.when}</span>
+                <li key={s.slug} data-reveal>
+                  <span className="ac-history__when">{when(h.at)}</span>
                   <Link href={`/articles/${s.slug}`} className="ac-history__title">
                     {s.title}
                   </Link>
                   <Tag room={s.room} />
-                  <span className="ac-history__meta">{s.minutes} min · Finished</span>
+                  <span className="ac-history__meta">
+                    {s.minutes} min · {h.progress >= 0.98 ? "Finished" : `${Math.round(h.progress * 100)}% read`}
+                  </span>
                 </li>
               );
             })}
@@ -581,12 +553,13 @@ export function AccountPage() {
               </Link>
             </div>
           </SectionHead>
+          {data.writing.length === 0 && <p className="ex-empty">You have not published a story yet. Your stories will appear here.</p>}
           <div className="ac-writing">
-            {MY_WRITING.map((w) => (
-              <Link key={w.title} href="/dashboard" className="ac-wcard" data-reveal>
-                <span className={`ac-status ac-status--${w.status.toLowerCase()}`}>{w.status}</span>
+            {data.writing.map((w) => (
+              <Link key={w.slug} href={w.status === "published" ? `/articles/${w.slug}` : "/write"} className="ac-wcard" data-reveal>
+                <span className={`ac-status ac-status--${w.status}`}>{w.status === "published" ? "Published" : w.status === "draft" ? "Draft" : w.status[0].toUpperCase() + w.status.slice(1)}</span>
                 <h3>{w.title}</h3>
-                <p>{w.meta}</p>
+                <p>{w.publishedAt ? `Published ${new Date(w.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Not published"} · {w.readTime} min read</p>
               </Link>
             ))}
           </div>

@@ -1,7 +1,9 @@
 /**
- * Reader state kept in localStorage until accounts and the database exist.
- * Keys: draftloft-reading (shared with the Account page), draftloft-palette,
- * draftloft-reader-layout, draftloft-saved, draftloft-highlights.
+ * Reader settings. Since Phase 2 the database is the source of truth (app/actions/reader.ts);
+ * the reading look and layout are also mirrored in localStorage so pages paint in the right
+ * colours instantly (keys draftloft-reading, draftloft-palette, draftloft-reader-layout).
+ * draftloft-saved and draftloft-highlights are old keys, moved to the database once by
+ * importLocalOnce() and then removed.
  */
 import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
@@ -27,8 +29,6 @@ export const HIGHLIGHT_COLORS = [
   { id: "blue", name: "Blue", value: "#d2e1ec" },
 ] as const;
 
-/** Demo saved list, used until the reader saves something of its own. */
-export const DEFAULT_SAVED = ["night-train-to-lviv", "a-blue-i-cannot-buy", "winter-orchard", "small-rooms", "the-map-of-forgotten-wifi", "clay-and-patience"];
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -68,12 +68,24 @@ export function savePrefs(p: ReadingPrefs) {
 export const loadLayout = (): Layout => ({ ...DEFAULT_LAYOUT, ...read<Partial<Layout>>("draftloft-reader-layout", {}) });
 export const saveLayout = (l: Layout) => write("draftloft-reader-layout", l);
 
-export const loadSaved = () => read<string[]>("draftloft-saved", DEFAULT_SAVED);
-export const storeSaved = (slugs: string[]) => write("draftloft-saved", slugs);
-
-export const loadHighlights = (slug: string) => read<Record<string, Highlight[]>>("draftloft-highlights", {})[slug] ?? [];
-export function storeHighlights(slug: string, list: Highlight[]) {
-  const all = read<Record<string, Highlight[]>>("draftloft-highlights", {});
-  all[slug] = list;
-  write("draftloft-highlights", all);
+/**
+ * One-time move of saved stories and highlights from this browser into the database
+ * (they were kept in localStorage before Phase 2). Runs once per browser.
+ */
+let importing: Promise<void> | null = null;
+export function importLocalOnce(send: (d: { saved: string[]; highlights: Record<string, Highlight[]> }) => Promise<unknown>) {
+  if (typeof window === "undefined") return Promise.resolve();
+  return (importing ??= (async () => {
+    try {
+      if (localStorage.getItem("draftloft-imported")) return;
+      const saved = read<string[]>("draftloft-saved", []);
+      const highlights = read<Record<string, Highlight[]>>("draftloft-highlights", {});
+      if (saved.length || Object.keys(highlights).length) await send({ saved, highlights });
+      localStorage.setItem("draftloft-imported", "1");
+      localStorage.removeItem("draftloft-saved");
+      localStorage.removeItem("draftloft-highlights");
+    } catch {
+      importing = null; // try again next time
+    }
+  })());
 }

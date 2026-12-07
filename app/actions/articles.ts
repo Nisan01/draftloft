@@ -1,8 +1,8 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
-import { auth } from "@/auth";
+import { getCurrentUserId } from "@/lib/auth/current-user";
 import { articles, getDb, rooms, users } from "@/lib/db";
 import { estimateReadTime } from "@/lib/utils/reading-time";
 import { toSlug } from "@/lib/utils/slug";
@@ -17,20 +17,6 @@ export type PublishInput = {
 };
 
 export type PublishResult = { ok: true; slug: string } | { ok: false; error: string };
-
-/** Until NextAuth is wired, stories are published by one demo account. */
-const DEMO = { username: "demo-writer", name: "You", email: "demo@draftloft.local" };
-
-async function currentUserId() {
-  const session = await auth();
-  if (session?.user?.id) return session.user.id;
-  const [u] = await getDb()
-    .insert(users)
-    .values({ ...DEMO, role: "reader" })
-    .onConflictDoUpdate({ target: users.username, set: { name: sql`${users.name}` } })
-    .returning({ id: users.id });
-  return u.id;
-}
 
 /** Database errors quote every parameter (whole images); keep only the useful lines. */
 function logShort(e: unknown) {
@@ -60,7 +46,7 @@ async function publish(input: PublishInput): Promise<PublishResult> {
   const [room] = await db.select({ id: rooms.id }).from(rooms).where(eq(rooms.name, input.room)).limit(1);
   if (!room) return { ok: false, error: "Pick a Room so readers can find your story." };
 
-  const authorId = await currentUserId();
+  const authorId = await getCurrentUserId();
   const base = toSlug(title).slice(0, 70) || "story";
   const slug = `${base}-${crypto.randomUUID().slice(0, 6)}`;
   const firstParagraph = blocks.find((b) => b.type === "p");

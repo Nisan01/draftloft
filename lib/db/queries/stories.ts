@@ -14,7 +14,7 @@ import { articles, getDb, rooms, users } from "@/lib/db";
 import type { Room, Story } from "@/components/explore/content";
 import type { Article, Block } from "@/components/reader/article-data";
 
-const storyColumns = {
+export const storyColumns = {
   slug: articles.slug,
   title: articles.title,
   taste: articles.excerpt,
@@ -24,9 +24,9 @@ const storyColumns = {
   image: articles.coverImage,
 };
 
-type Row = { slug: string; title: string; taste: string; author: string | null; room: string | null; minutes: number; image: string | null };
+export type Row = { slug: string; title: string; taste: string; author: string | null; room: string | null; minutes: number; image: string | null };
 
-const toStory = (r: Row): Story => ({
+export const toStory = (r: Row): Story => ({
   slug: r.slug,
   title: r.title,
   taste: r.taste,

@@ -9,6 +9,7 @@ import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { LAYOUTS, type Slot } from "./layouts";
+import { FollowRoom } from "@/components/rooms/follow-room";
 import { FEATURE, ROOMS, ROOM_LINES, STORIES, roomColor, roomSlug, storiesFor, type Room, type Story } from "./content";
 import "../landing/landing.css";
 import "./explore.css";
@@ -399,6 +400,7 @@ export function ExplorePage({ room: only, stories, feature: given }: { room?: Ro
                   {only}
                 </h1>
                 <p>{ROOM_LINES[only]}</p>
+                <FollowRoom slug={roomSlug(only)} name={only} />
               </>
             ) : (
               <>

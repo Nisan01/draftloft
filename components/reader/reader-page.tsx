@@ -10,18 +10,16 @@ import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
 import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
 import type { Article, Block } from "./article-data";
+import { importLocalData, loadReaderState, saveHighlights, savePreferences, saveProgress, setBookmark } from "@/app/actions/reader";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_PREFS,
   HIGHLIGHT_COLORS,
-  loadHighlights,
+  importLocalOnce,
   loadLayout,
   loadPrefs,
-  loadSaved,
   saveLayout,
   savePrefs,
-  storeHighlights,
-  storeSaved,
   type Highlight,
   type Layout,
   type ReadingPrefs,
@@ -118,14 +116,37 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   const [pop, setPop] = useState<Pop>(null);
   const [toast, setToast] = useState("");
 
-  /* load stored state after hydration */
+  /* load: look + layout from this browser first (instant), then the user's data from the database */
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage is only readable after hydration */
-    setPrefs(loadPrefs());
-    setLayout(loadLayout());
-    setSaved(loadSaved().includes(article.slug));
-    setHls(loadHighlights(article.slug));
+    const localPrefs = loadPrefs();
+    const localLayout = loadLayout();
+    setPrefs(localPrefs);
+    setLayout(localLayout);
     /* eslint-enable react-hooks/set-state-in-effect */
+    let live = true;
+    (async () => {
+      await importLocalOnce(importLocalData);
+      const st = await loadReaderState(article.slug).catch(() => null);
+      if (!live || !st) return;
+      setSaved(st.saved);
+      setHls(st.highlights);
+      if (st.prefs) {
+        const p = { ...localPrefs, ...(st.prefs as Partial<ReadingPrefs>) };
+        setPrefs(p);
+        savePrefs(p);
+      }
+      if (st.layout) {
+        const l = { ...localLayout, ...(st.layout as Partial<Layout>) };
+        setLayout(l);
+        saveLayout(l);
+      }
+      // first visit since Phase 2: keep the look this browser already had
+      if (!st.prefs || !st.layout) void savePreferences({ prefs: st.prefs ? undefined : localPrefs, layout: st.layout ? undefined : localLayout });
+    })();
+    return () => {
+      live = false;
+    };
   }, [article.slug]);
 
   const say = useCallback((msg: string) => {
@@ -137,23 +158,49 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
     const next = { ...prefs, ...p };
     setPrefs(next);
     savePrefs(next);
+    void savePreferences({ prefs: next });
   };
   const updateLayout = (l: Partial<Layout>) => {
     const next = { ...layout, ...l };
     setLayout(next);
     saveLayout(next);
+    void savePreferences({ layout: next });
   };
+  // Bookmark: flip the icon straight away, then tell the database; undo if that fails.
   const toggleSaved = useCallback(() => {
-    const list = loadSaved();
-    const on = !list.includes(article.slug);
-    storeSaved(on ? [article.slug, ...list] : list.filter((s) => s !== article.slug));
+    const on = !saved;
     setSaved(on);
     say(on ? "Saved to your account" : "Removed from saved");
-  }, [article.slug, say]);
+    setBookmark(article.slug, on).catch(() => {
+      setSaved(!on);
+      say("Could not save. Check your connection.");
+    });
+  }, [saved, article.slug, say]);
+  // Highlights: show the change straight away, then send this story's full list to the database.
   const commitHls = (list: Highlight[]) => {
     setHls(list);
-    storeHighlights(article.slug, list);
+    saveHighlights(article.slug, list).catch(() => say("Could not save your highlight. Check your connection."));
   };
+
+  /* reading progress: remember how far down the story the reader is (sent every few seconds) */
+  const progressRef = useRef(0);
+  useEffect(() => {
+    let sent = 0;
+    const send = () => {
+      const p = Math.round(progressRef.current * 100) / 100;
+      if (p - sent < 0.03 && !(p >= 0.98 && sent < 0.98)) return;
+      sent = p;
+      void saveProgress(article.slug, p).catch(() => {});
+    };
+    const id = window.setInterval(send, 5000);
+    const onHide = () => document.visibilityState === "hidden" && send();
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onHide);
+      send(); // leaving the story
+    };
+  }, [article.slug]);
 
   /* header shade, reading progress, tuck bars away while scrolling down */
   useEffect(() => {
@@ -170,6 +217,7 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
         const total = r.height - window.innerHeight * 0.6;
         const p = Math.min(1, Math.max(0, (window.innerHeight * 0.4 - r.top) / Math.max(1, total)));
         if (barFill.current) barFill.current.style.transform = `scaleX(${p})`;
+        progressRef.current = Math.max(progressRef.current, p);
         if (leftRef.current) {
           const mins = Math.max(1, Math.ceil((1 - p) * article.minutes));
           leftRef.current.textContent = p >= 0.99 ? "Finished" : `${mins} min left`;

@@ -59,6 +59,14 @@
 .ex-browse { padding-top: clamp(2.5rem, 6vw, 5rem); }
 .ex-intro h1 { font-size: clamp(3.4rem, 10vw, 8.5rem); line-height: 0.92; letter-spacing: -0.045em; }
 .ex-intro p { margin-top: 1rem; color: var(--ink-soft); font-size: 1.1rem; max-width: 34ch; }
+/* Room page: Add to my Rooms */
+.ex-follow { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 1.25rem; padding: 0.55rem 1.1rem; border: 1px solid var(--hair); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; transition: border-color 200ms, background-color 200ms, color 200ms, transform 160ms; }
+.ex-follow svg { width: 0.95rem; height: 0.95rem; }
+.ex-follow:hover { border-color: var(--ink); }
+.ex-follow:active { transform: scale(0.97); }
+.ex-follow[aria-pressed="true"] { background: var(--room, var(--ink)); border-color: var(--room, var(--ink)); color: var(--paper); }
+.ex-follow:disabled { opacity: 0.5; cursor: default; }
+.ex-follow:focus-visible { outline: 2px solid var(--room, var(--ink)); outline-offset: 3px; }
 .ex-toolbar { position: sticky; top: 4.25rem; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 2.5rem calc(var(--gutter) * -1) 2rem; padding: 0.8rem var(--gutter); background: color-mix(in srgb, var(--paper) 94%, transparent); border-bottom: 1px solid var(--hair); }
 .ex-chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
 .ex-chip, .ex-shuffle { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid var(--hair); background: transparent; color: var(--ink); font-size: 0.88rem; cursor: pointer; transition: background-color 200ms, color 200ms, border-color 200ms; }

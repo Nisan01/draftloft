@@ -110,7 +110,7 @@ Draft Loft follows a role-based product model.
 
 ## Current Development Status
 
-Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, publishing and each reader's own data (saved stories, highlights, reading progress, reading settings, My Rooms) are stored in the database. Login is not built yet: until it is, everyone uses one shared demo account.
+Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, publishing and each reader's own data (saved stories, highlights, reading progress, reading settings, My Rooms) are stored in the database. Readers sign in with Google or GitHub; anyone can read without an account.
 
 | Area | Current status |
 | --- | --- |
@@ -120,7 +120,7 @@ Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, 
 | Writer editor | Done at `/write` (Tiptap): rich text, images, autosaved drafts on this device, **Publish saves to the database** |
 | Account page | Done: Continue reading, Saved, Highlights, Reading mode, My Rooms, History and My writing from the database |
 | Database | Neon Postgres + Drizzle: users, rooms, articles, tags, bookmarks, highlights, reading progress, reading preferences, followed Rooms |
-| Authentication | Not yet: NextAuth comes last; the database tables for it already exist |
+| Authentication | Done: sign in with Google or GitHub (Auth.js, sessions stored in the database) |
 | Media | Done: images are compressed in the browser (WebP, about 250 to 450 KB) and uploaded straight to S3-compatible object storage; stories keep only the image links |
 | Writer dashboard, Admin panel | Route structure only |
 | Comments, reactions, follows, notifications | Not yet (next phase) |
@@ -146,6 +146,7 @@ Screens not listed as done (dashboard, admin) still use sample data or placehold
 - Images added in `/write` are compressed in the browser (WebP, up to 2000 px wide for the story and 2400 px for the cover, quality kept at 0.75 or above) and uploaded straight to an S3-compatible bucket with a short-lived signed link. The database stores only the link.
 - The 1 MB limit per story is gone.
 - Images from older stories have moved out of the database and were re-compressed on the way (0.36 MB to 0.27 MB). `npm run db:migrate-images` does this (dry run first; add `-- --apply` to move them) and is safe to run again.
+- `npm run storage:cleanup` deletes images that no story uses any more (for example, removed from a draft), once they are older than 14 days. Dry run first; add `-- --apply` to delete.
 
 **Your reading, saved to your account**
 - Saved stories, highlights, how far you have read each story, your reading look (colour, size, typeface, texture, layout) and My Rooms are stored in the database.
@@ -214,7 +215,7 @@ The creative direction combines modern editorial design, warm paper textures, ex
 | Database | Neon Postgres (serverless, HTTP driver) |
 | ORM | Drizzle ORM 1.0 (drizzle-kit for schema push and Studio) |
 | Rich text editor | Tiptap 3 |
-| Authentication | NextAuth (planned, last) |
+| Authentication | Auth.js v5 (NextAuth): Google and GitHub, database sessions |
 | Media storage | S3-compatible object storage (Neon storage), presigned uploads via the AWS SDK |
 | CI/CD | GitHub Actions + Vercel |
 | Validation | Local validation helpers |
@@ -262,6 +263,17 @@ AWS_REGION="..."
 S3_BUCKET="draftloft-bucket"
 # Optional: serve images from a CDN or custom domain instead of the bucket address.
 # S3_PUBLIC_URL="https://images.example.com"
+
+# Login. Generate the secret with: npx auth secret
+AUTH_SECRET="..."
+# Google Cloud Console > APIs & Services > Credentials > OAuth client (Web).
+# Redirect URI: http://localhost:3000/api/auth/callback/google (and your live site)
+AUTH_GOOGLE_ID="..."
+AUTH_GOOGLE_SECRET="..."
+# GitHub > Settings > Developer settings > OAuth Apps.
+# Callback URL: http://localhost:3000/api/auth/callback/github (one app per site URL)
+AUTH_GITHUB_ID="..."
+AUTH_GITHUB_SECRET="..."
 ```
 
 ### 4. Create the tables and load sample stories

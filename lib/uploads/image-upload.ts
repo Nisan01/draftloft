@@ -7,7 +7,7 @@
  */
 import { createImageUpload } from "@/app/actions/uploads";
 
-export type ImageKind = "cover" | "body";
+export type ImageKind = "cover" | "body" | "avatar";
 
 /**
  * Long side in px and target size in KB. A reading column is about 700 px wide, so 2000 px
@@ -16,6 +16,7 @@ export type ImageKind = "cover" | "body";
 const PRESETS: Record<ImageKind, { max: number; budget: number }> = {
   body: { max: 2000, budget: 400 },
   cover: { max: 2400, budget: 550 },
+  avatar: { max: 512, budget: 90 }, // shown at most about 160 px wide
 };
 
 /** Never go below 0.75: past that, skies band and fine detail smears. Shrink the image instead. */

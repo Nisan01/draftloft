@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { isRoomFollowed, setRoomFollowed } from "@/app/actions/reader";
 
 /** "Add to my Rooms" pill on a Room page. Flips straight away, then saves to the database. */
 export function FollowRoom({ slug, name }: { slug: string; name: string }) {
   const [on, setOn] = useState<boolean | null>(null); // null while we ask the database
+  const router = useRouter();
 
   useEffect(() => {
     let live = true;
@@ -21,7 +23,14 @@ export function FollowRoom({ slug, name }: { slug: string; name: string }) {
     if (on === null) return;
     const next = !on;
     setOn(next);
-    setRoomFollowed(slug, next).catch(() => setOn(!next));
+    setRoomFollowed(slug, next)
+      .then((r) => {
+        if ("signIn" in r && r.signIn) {
+          setOn(!next);
+          router.push(`/login?callbackUrl=${encodeURIComponent(`/rooms/${slug}`)}`);
+        }
+      })
+      .catch(() => setOn(!next));
   };
 
   return (

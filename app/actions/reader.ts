@@ -1,12 +1,16 @@
 "use server";
 /**
  * Phase 2: everything a reader saves while reading. The browser calls these functions;
- * they run on the server, find the current user, and read or write their rows in Neon.
+ * they run on the server, find the signed-in user, and read or write their rows in Neon.
+ * Visitors who are not signed in can read everything but save nothing.
  */
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { articles, bookmarks, highlights, readingPreferences, readingProgress, rooms, userRooms, type StoredLayout, type StoredPrefs } from "@/utils/db/schema/schema";
+
+/** Returned when a visitor tries to save something: the page offers to sign in. */
+const SIGN_IN = { ok: false, signIn: true } as const;
 
 export type HighlightInput = { id: string; block: number; start: number; end: number; color: string; text: string };
 
@@ -18,9 +22,10 @@ async function articleIdOf(slug: string) {
 /** Everything the reader page needs for one story, in one call. */
 export async function loadReaderState(slug: string) {
   const [userId, articleId] = await Promise.all([getCurrentUserId(), articleIdOf(slug)]);
+  if (!userId) return { signedIn: false, saved: false, highlights: [], progress: 0, prefs: null, layout: null };
   const db = getDb();
   const [prefsRow] = await db.select().from(readingPreferences).where(eq(readingPreferences.userId, userId)).limit(1);
-  if (!articleId) return { saved: false, highlights: [], progress: 0, prefs: prefsRow?.prefs ?? null, layout: prefsRow?.layout ?? null };
+  if (!articleId) return { signedIn: true, saved: false, highlights: [], progress: 0, prefs: prefsRow?.prefs ?? null, layout: prefsRow?.layout ?? null };
   const [[bm], hls, [prog]] = await Promise.all([
     db.select({ x: bookmarks.articleId }).from(bookmarks).where(and(eq(bookmarks.userId, userId), eq(bookmarks.articleId, articleId))).limit(1),
     db
@@ -30,12 +35,13 @@ export async function loadReaderState(slug: string) {
       .orderBy(highlights.block, highlights.start),
     db.select({ p: readingProgress.progress }).from(readingProgress).where(and(eq(readingProgress.userId, userId), eq(readingProgress.articleId, articleId))).limit(1),
   ]);
-  return { saved: !!bm, highlights: hls, progress: prog?.p ?? 0, prefs: prefsRow?.prefs ?? null, layout: prefsRow?.layout ?? null };
+  return { signedIn: true, saved: !!bm, highlights: hls, progress: prog?.p ?? 0, prefs: prefsRow?.prefs ?? null, layout: prefsRow?.layout ?? null };
 }
 
 /** Save or unsave a story. */
 export async function setBookmark(slug: string, on: boolean) {
   const [userId, articleId] = await Promise.all([getCurrentUserId(), articleIdOf(slug)]);
+  if (!userId) return SIGN_IN;
   if (!articleId) return { ok: false };
   const db = getDb();
   if (on) await db.insert(bookmarks).values({ userId, articleId }).onConflictDoNothing();
@@ -46,6 +52,7 @@ export async function setBookmark(slug: string, on: boolean) {
 /** Replace this user's highlights on one story with the list the reader now has. */
 export async function saveHighlights(slug: string, list: HighlightInput[]) {
   const [userId, articleId] = await Promise.all([getCurrentUserId(), articleIdOf(slug)]);
+  if (!userId) return SIGN_IN;
   if (!articleId) return { ok: false };
   const db = getDb();
   const mine = and(eq(highlights.userId, userId), eq(highlights.articleId, articleId));
@@ -64,6 +71,7 @@ export async function saveHighlights(slug: string, list: HighlightInput[]) {
 export async function saveProgress(slug: string, progress: number) {
   const p = Math.min(1, Math.max(0, Number(progress) || 0));
   const [userId, articleId] = await Promise.all([getCurrentUserId(), articleIdOf(slug)]);
+  if (!userId) return SIGN_IN;
   if (!articleId) return { ok: false };
   const finished = p >= 0.98 ? new Date() : null;
   await getDb()
@@ -83,6 +91,7 @@ export async function saveProgress(slug: string, progress: number) {
 /** Save the reading look and/or layout. */
 export async function savePreferences(input: { prefs?: StoredPrefs; layout?: StoredLayout }) {
   const userId = await getCurrentUserId();
+  if (!userId) return SIGN_IN; // visitors keep their reading look in this browser only
   const set = { ...(input.prefs ? { prefs: input.prefs } : {}), ...(input.layout ? { layout: input.layout } : {}), updatedAt: new Date() };
   await getDb().insert(readingPreferences).values({ userId, ...set }).onConflictDoUpdate({ target: readingPreferences.userId, set });
   return { ok: true };
@@ -91,6 +100,7 @@ export async function savePreferences(input: { prefs?: StoredPrefs; layout?: Sto
 /** Is this Room in My Rooms? */
 export async function isRoomFollowed(roomSlug: string) {
   const userId = await getCurrentUserId();
+  if (!userId) return false;
   const [r] = await getDb()
     .select({ x: userRooms.roomId })
     .from(userRooms)
@@ -103,6 +113,7 @@ export async function isRoomFollowed(roomSlug: string) {
 /** Add a Room to My Rooms, or take it out. */
 export async function setRoomFollowed(roomSlug: string, on: boolean) {
   const userId = await getCurrentUserId();
+  if (!userId) return SIGN_IN;
   const db = getDb();
   const [room] = await db.select({ id: rooms.id }).from(rooms).where(eq(rooms.slug, roomSlug)).limit(1);
   if (!room) return { ok: false };
@@ -117,6 +128,7 @@ export async function setRoomFollowed(roomSlug: string, on: boolean) {
  */
 export async function importLocalData(input: { saved: string[]; highlights: Record<string, HighlightInput[]> }) {
   const userId = await getCurrentUserId();
+  if (!userId) return SIGN_IN;
   const db = getDb();
   const slugs = [...new Set([...input.saved, ...Object.keys(input.highlights)])].slice(0, 500);
   if (!slugs.length) return { ok: true };

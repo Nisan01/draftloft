@@ -1,19 +1,14 @@
-import { AuthForm } from "../_auth/auth-form";
-import { OAuthButtons } from "../_auth/oauth-buttons";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { SignInPage } from "@/components/auth/sign-in-page";
 
-export default function LoginPage() {
-  return (
-    <main className="mx-auto grid min-h-[calc(100vh-8rem)] max-w-5xl items-center gap-8 px-6 py-12 md:grid-cols-2 md:px-10">
-      <section>
-        <h1 className="text-4xl font-semibold">Welcome back.</h1>
-        <p className="mt-4 leading-7 text-[var(--muted)]">
-          Sign in with email, Google, or GitHub once NextAuth providers are wired.
-        </p>
-      </section>
-      <section className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-6">
-        <OAuthButtons />
-        <AuthForm mode="login" />
-      </section>
-    </main>
-  );
+export const metadata: Metadata = { title: "Sign in · Draftloft" };
+
+type Props = { searchParams: Promise<{ callbackUrl?: string; error?: string }> };
+
+export default async function Login({ searchParams }: Props) {
+  const { callbackUrl, error } = await searchParams;
+  if ((await auth())?.user) redirect(callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/account");
+  return <SignInPage mode="login" callbackUrl={callbackUrl} error={error} />;
 }

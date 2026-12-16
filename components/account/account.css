@@ -170,6 +170,8 @@
 .ac-field input:focus, .ac-field textarea:focus { outline: 2px solid var(--olive-deep); outline-offset: 1px; }
 .ac-field small { font-weight: 400; color: var(--ink-soft); }
 .ac-dialog__foot { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.4rem; }
+.ac-dialog__error { margin: 0; font-size: 0.9rem; color: #A3563B; }
+.ac-actions form { display: contents; }
 
 .account-page main { padding-bottom: clamp(3rem, 8vw, 6rem); }
 

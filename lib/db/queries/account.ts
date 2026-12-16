@@ -16,7 +16,9 @@ export async function getAccountData(userId: string) {
   const db = getDb();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-  const [saved, hls, reading, history, [monthCount], myRooms, [prefs], writing] = await Promise.all([
+  const [[profile], saved, hls, reading, history, [monthCount], myRooms, [prefs], writing] = await Promise.all([
+    // Profile
+    db.select({ name: users.name, username: users.username, bio: users.bio, image: users.image, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)).limit(1),
     // Saved stories, newest first
     withStory()
       .from(bookmarks)
@@ -68,6 +70,13 @@ export async function getAccountData(userId: string) {
   ]);
 
   return {
+    profile: {
+      name: profile?.name ?? "",
+      username: profile?.username ?? "",
+      bio: profile?.bio ?? "",
+      image: profile?.image ?? null,
+      joined: (profile?.createdAt ?? new Date()).toISOString(),
+    },
     saved: saved.map(toStory),
     highlights: hls.map((h) => ({ ...h, author: h.author ?? "Anonymous" })),
     reading: reading.map((r) => ({ story: toStory(r), progress: r.progress })),

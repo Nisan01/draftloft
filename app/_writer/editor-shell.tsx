@@ -1,6 +1,5 @@
 import { ArticleForm } from "./article-form";
 import { SeoPanel } from "./seo-panel";
-import { UploadPanel } from "./upload-panel";
 
 export function EditorShell({ articleId, mode }: { articleId?: string; mode: "new" | "edit" }) {
   return (
@@ -17,7 +16,6 @@ export function EditorShell({ articleId, mode }: { articleId?: string; mode: "ne
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
         <ArticleForm />
         <aside className="grid content-start gap-4">
-          <UploadPanel />
           <SeoPanel />
         </aside>
       </div>

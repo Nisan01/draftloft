@@ -20,6 +20,7 @@ export async function createImageUpload(input: { type: string; size: number }): 
   if (input.size > MAX_BYTES) return { ok: false, error: "That image is too large. Try a smaller one." };
   try {
     const userId = await getCurrentUserId();
+    if (!userId) return { ok: false, error: "Sign in to add images." };
     const key = imageKey(userId, input.type);
     const uploadUrl = await presignPut(key, input.type, input.size);
     return { ok: true, uploadUrl, url: publicUrl(key), headers: { "Content-Type": input.type, "Cache-Control": IMMUTABLE } };

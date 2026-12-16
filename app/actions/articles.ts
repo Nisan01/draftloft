@@ -52,6 +52,7 @@ async function publish(input: PublishInput): Promise<PublishResult> {
   if (!room) return { ok: false, error: "Pick a Room so readers can find your story." };
 
   const authorId = await getCurrentUserId();
+  if (!authorId) return { ok: false, error: "Sign in to publish your story. Your draft is still saved on this device." };
   const base = toSlug(title).slice(0, 70) || "story";
   const slug = `${base}-${crypto.randomUUID().slice(0, 6)}`;
   const firstParagraph = blocks.find((b) => b.type === "p");

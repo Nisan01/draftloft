@@ -13,6 +13,8 @@ import type { PaletteName } from "@/types/theme";
 import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
 import { DEFAULT_PREFS, importLocalOnce, loadPrefs, savePrefs, type ReadingPrefs } from "@/components/reader/store";
 import { importLocalData, savePreferences, setBookmark } from "@/app/actions/reader";
+import { signOutNow, updateProfile } from "@/app/actions/auth";
+import { uploadImage } from "@/lib/uploads/image-upload";
 import type { AccountData } from "@/lib/db/queries/account";
 import "../landing/landing.css";
 import "../explore/explore.css";
@@ -20,15 +22,11 @@ import "./account.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-/* ------------------------------------------------------------------ demo data (until auth + DB) */
+/* ------------------------------------------------------------------ profile */
 
 type Profile = { name: string; handle: string; bio: string; photo?: string };
-const DEFAULT_PROFILE: Profile = {
-  name: "Mira Okafor",
-  handle: "@mira",
-  bio: "Night train enthusiast. Reads a little of everything, finishes most of it.",
-};
-const JOINED = "Reading since March 2026";
+const toProfile = (p: AccountData["profile"]): Profile => ({ name: p.name || "Reader", handle: p.username, bio: p.bio, photo: p.image ?? undefined });
+const joined = (iso: string) => `Reading since ${new Date(iso).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
 
 /** "Today", "Yesterday" or "28 Nov". */
 function when(iso: string) {
@@ -104,34 +102,47 @@ function Avatar({ p }: { p: Profile }) {
 
 /* ------------------------------------------------------------------ edit profile */
 
-function EditProfile({ open, profile, onClose, onSave }: { open: boolean; profile: Profile; onClose: () => void; onSave: (p: Profile) => void }) {
+function EditProfile({ open, profile, onClose, onSave }: { open: boolean; profile: Profile; onClose: () => void; onSave: (p: Profile) => Promise<string | null> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(profile);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<"" | "photo" | "save">("");
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {
       setDraft(profile);
+      setError("");
       d.showModal();
       gsap.fromTo(d, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" });
     } else if (!open && d.open) d.close();
   }, [open, profile]);
 
-  const onPhoto = (file?: File) => {
+  const onPhoto = async (file?: File) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setDraft((d) => ({ ...d, photo: String(reader.result) }));
-    reader.readAsDataURL(file);
+    setBusy("photo");
+    setError("");
+    try {
+      const url = await uploadImage(file, "avatar");
+      setDraft((d) => ({ ...d, photo: url }));
+    } catch (e) {
+      setError((e as Error)?.message || "That photo could not be added.");
+    } finally {
+      setBusy("");
+    }
   };
 
   return (
     <dialog ref={ref} className="ac-dialog" onClose={onClose} aria-labelledby="edit-t">
       <form
         method="dialog"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          onSave(draft);
+          if (busy) return;
+          setBusy("save");
+          setError((await onSave(draft)) ?? "");
+          setBusy("");
         }}
       >
         <h2 id="edit-t">Edit profile</h2>
@@ -139,8 +150,8 @@ function EditProfile({ open, profile, onClose, onSave }: { open: boolean; profil
           <Avatar p={draft} />
           <div>
             <label className="ac-btn">
-              Change photo
-              <input type="file" accept="image/*" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+              {busy === "photo" ? "Adding photo" : "Change photo"}
+              <input type="file" accept="image/*" hidden disabled={!!busy} onChange={(e) => void onPhoto(e.target.files?.[0])} />
             </label>
             {draft.photo && (
               <button type="button" className="ac-link" onClick={() => setDraft((d) => ({ ...d, photo: undefined }))}>
@@ -155,19 +166,24 @@ function EditProfile({ open, profile, onClose, onSave }: { open: boolean; profil
         </label>
         <label className="ac-field">
           <span>Username</span>
-          <input value={draft.handle} onChange={(e) => setDraft({ ...draft, handle: e.target.value })} required maxLength={30} />
+          <input value={draft.handle} onChange={(e) => setDraft({ ...draft, handle: e.target.value.toLowerCase() })} required minLength={3} maxLength={30} pattern="[a-z0-9][a-z0-9_\-]{1,28}[a-z0-9]" autoCapitalize="none" spellCheck={false} />
         </label>
         <label className="ac-field">
           <span>Bio</span>
           <textarea value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} rows={3} maxLength={160} />
           <small>{160 - draft.bio.length} characters left</small>
         </label>
+        {error && (
+          <p className="ac-dialog__error" role="alert">
+            {error}
+          </p>
+        )}
         <div className="ac-dialog__foot">
           <button type="button" className="ac-btn ac-btn--ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="ac-btn ac-btn--solid">
-            Save changes
+          <button type="submit" className="ac-btn ac-btn--solid" disabled={!!busy}>
+            {busy === "save" ? "Saving" : "Save changes"}
           </button>
         </div>
       </form>
@@ -295,7 +311,7 @@ function ReadingMode({ initial }: { initial: Partial<ReadingPrefs> | null }) {
 export function AccountPage({ data }: { data: AccountData }) {
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
-  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<Profile>(() => toProfile(data.profile));
   const [editing, setEditing] = useState(false);
   const [savedStories, setSavedStories] = useState<Story[]>(data.saved);
   const unsave = (slug: string) => {
@@ -309,21 +325,14 @@ export function AccountPage({ data }: { data: AccountData }) {
       await importLocalData(d);
       window.location.reload();
     });
-    try {
-      const raw = localStorage.getItem("draftloft-profile");
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- profile stays in this browser until accounts exist
-      if (raw) setProfile({ ...DEFAULT_PROFILE, ...JSON.parse(raw) });
-    } catch {}
   }, []);
 
-  const saveProfile = (p: Profile) => {
-    setProfile(p);
-    try {
-      localStorage.setItem("draftloft-profile", JSON.stringify(p));
-    } catch {
-      // a very large photo can exceed storage; keep it for this visit only
-    }
+  const saveProfile = async (p: Profile) => {
+    const res = await updateProfile({ name: p.name, username: p.handle, bio: p.bio, image: p.photo ?? null });
+    if (!res.ok) return res.error;
+    setProfile({ ...p, handle: p.handle.trim().replace(/^@/, "").toLowerCase() });
     setEditing(false);
+    return null;
   };
 
   useEffect(() => {
@@ -367,18 +376,20 @@ export function AccountPage({ data }: { data: AccountData }) {
             <div className="ac-who">
               <h1 id="ac-name">{profile.name}</h1>
               <p className="ac-handle">
-                <span>{profile.handle}</span>
-                <span>{JOINED}</span>
+                <span>@{profile.handle}</span>
+                <span>{joined(data.profile.joined)}</span>
               </p>
-              <p className="ac-bio">{profile.bio}</p>
+              {profile.bio && <p className="ac-bio">{profile.bio}</p>}
             </div>
             <div className="ac-actions">
               <button type="button" className="ac-btn ac-btn--solid" onClick={() => setEditing(true)}>
                 Edit profile
               </button>
-              <button type="button" className="ac-btn" onClick={() => alert("Log out will work once accounts are connected.")}>
-                Log out
-              </button>
+              <form action={signOutNow}>
+                <button type="submit" className="ac-btn">
+                  Log out
+                </button>
+              </form>
             </div>
           </div>
           <nav className="ac-jump" aria-label="Account sections">

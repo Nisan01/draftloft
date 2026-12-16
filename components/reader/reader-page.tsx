@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
@@ -115,6 +116,10 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   const [focus, setFocus] = useState(false);
   const [pop, setPop] = useState<Pop>(null);
   const [toast, setToast] = useState("");
+  // Visitors read everything; saving (bookmarks, highlights, progress, look) needs an account.
+  const [signedIn, setSignedIn] = useState(false);
+  const router = useRouter();
+  const toLogin = useCallback(() => router.push(`/login?callbackUrl=${encodeURIComponent(`/articles/${article.slug}`)}`), [router, article.slug]);
 
   /* load: look + layout from this browser first (instant), then the user's data from the database */
   useEffect(() => {
@@ -126,9 +131,14 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
     /* eslint-enable react-hooks/set-state-in-effect */
     let live = true;
     (async () => {
-      await importLocalOnce(importLocalData);
       const st = await loadReaderState(article.slug).catch(() => null);
       if (!live || !st) return;
+      setSignedIn(st.signedIn);
+      if (!st.signedIn) return; // keep this browser's look; nothing to load
+      // anything this browser saved before accounts existed moves into the account once
+      await importLocalOnce(async (d) => {
+        if (!(await importLocalData(d)).ok) throw new Error("not imported");
+      });
       setSaved(st.saved);
       setHls(st.highlights);
       if (st.prefs) {
@@ -158,16 +168,17 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
     const next = { ...prefs, ...p };
     setPrefs(next);
     savePrefs(next);
-    void savePreferences({ prefs: next });
+    if (signedIn) void savePreferences({ prefs: next });
   };
   const updateLayout = (l: Partial<Layout>) => {
     const next = { ...layout, ...l };
     setLayout(next);
     saveLayout(next);
-    void savePreferences({ layout: next });
+    if (signedIn) void savePreferences({ layout: next });
   };
   // Bookmark: flip the icon straight away, then tell the database; undo if that fails.
   const toggleSaved = useCallback(() => {
+    if (!signedIn) return toLogin();
     const on = !saved;
     setSaved(on);
     say(on ? "Saved to your account" : "Removed from saved");
@@ -175,16 +186,18 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
       setSaved(!on);
       say("Could not save. Check your connection.");
     });
-  }, [saved, article.slug, say]);
+  }, [saved, article.slug, say, signedIn, toLogin]);
   // Highlights: show the change straight away, then send this story's full list to the database.
   const commitHls = (list: Highlight[]) => {
     setHls(list);
+    if (!signedIn) return say("Sign in to keep your highlights");
     saveHighlights(article.slug, list).catch(() => say("Could not save your highlight. Check your connection."));
   };
 
   /* reading progress: remember how far down the story the reader is (sent every few seconds) */
   const progressRef = useRef(0);
   useEffect(() => {
+    if (!signedIn) return;
     let sent = 0;
     const send = () => {
       const p = Math.round(progressRef.current * 100) / 100;
@@ -200,7 +213,7 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
       document.removeEventListener("visibilitychange", onHide);
       send(); // leaving the story
     };
-  }, [article.slug]);
+  }, [article.slug, signedIn]);
 
   /* header shade, reading progress, tuck bars away while scrolling down */
   useEffect(() => {

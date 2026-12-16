@@ -3,7 +3,7 @@
  * Server only: it reads the secret keys. The browser never sees them; it gets a short-lived
  * presigned URL from `createImageUpload` (app/actions/uploads.ts) and uploads straight to the bucket.
  */
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /** Images never change after upload (each gets a new random name), so caches may keep them forever. */
@@ -60,6 +60,30 @@ export async function putObject(key: string, body: Uint8Array, contentType: stri
 
 export async function deleteObject(key: string) {
   await s3().send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }));
+}
+
+/** Every object under `prefix`, with its size and upload time (follows pagination). */
+export async function listObjects(prefix: string) {
+  const out: { key: string; size: number; modified: Date }[] = [];
+  let token: string | undefined;
+  do {
+    const page = await s3().send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: token }));
+    for (const o of page.Contents ?? []) if (o.Key) out.push({ key: o.Key, size: o.Size ?? 0, modified: o.LastModified ?? new Date() });
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return out;
+}
+
+/** Delete many objects, 1000 per request (the S3 limit). Returns how many were deleted. */
+export async function deleteObjects(keys: string[]) {
+  let done = 0;
+  for (let i = 0; i < keys.length; i += 1000) {
+    const chunk = keys.slice(i, i + 1000);
+    const res = await s3().send(new DeleteObjectsCommand({ Bucket: bucket(), Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true } }));
+    for (const e of res.Errors ?? []) console.error(`could not delete ${e.Key}: ${e.Message}`);
+    done += chunk.length - (res.Errors?.length ?? 0);
+  }
+  return done;
 }
 
 export const EXT: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" };

@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { getCurrentUserId } from "@/lib/auth/current-user";
 import { articles, getDb, rooms, users } from "@/lib/db";
+import { isStoredUrl } from "@/lib/storage/s3";
 import { estimateReadTime } from "@/lib/utils/reading-time";
 import { toSlug } from "@/lib/utils/slug";
 import { blocksToPlainText, tiptapToBlocks } from "@/lib/utils/tiptap-blocks";
@@ -39,6 +40,10 @@ async function publish(input: PublishInput): Promise<PublishResult> {
   if (title.length < 4) return { ok: false, error: "Give your story a title of at least four letters." };
 
   const blocks = tiptapToBlocks(input.doc);
+
+  // Images live in object storage; a story only carries their URLs.
+  const images = [input.cover, ...blocks.map((b) => (b.type === "img" ? b.src : null))].filter((s): s is string => !!s);
+  if (images.some((src) => !isStoredUrl(src))) return { ok: false, error: "Some images did not finish uploading. Add them again and publish." };
   const plainText = blocks.filter((b) => b.type !== "img").map((b) => ("text" in b ? b.text : "")).join(" ");
   if (!plainText.trim()) return { ok: false, error: "Add a few lines before publishing." };
 

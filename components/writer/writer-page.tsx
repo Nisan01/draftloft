@@ -13,6 +13,7 @@ import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import type { EditorView } from "@tiptap/pm/view";
 import { SiteHeader } from "@/components/site/header";
 import { publishArticle } from "@/app/actions/articles";
+import { isInlineImage, uploadImage, uploadInlineImages } from "@/lib/uploads/image-upload";
 import { ROOMS, roomColor, type Room } from "@/components/explore/content";
 import { palettes } from "@/lib/theme/palettes";
 import { READING_FONTS, readingFontVars } from "@/lib/theme/reading-fonts";
@@ -38,32 +39,8 @@ function loadDraft(): Draft {
   }
 }
 
-/**
- * Shrink a picked or dropped image to a few hundred KB: resize to `max` px on the long side,
- * encode as WebP (JPEG where the browser cannot write WebP), and step quality down until it
- * fits `budget` KB. Quality stays at or above 0.6, where photos still look clean.
- */
-async function readImage(file: File, max = 1400, budget = 220): Promise<string> {
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * k);
-  c.height = Math.round(bmp.height * k);
-  const ctx = c.getContext("2d")!;
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-
-  const webp = c.toDataURL("image/webp", 0.8).startsWith("data:image/webp");
-  const type = webp ? "image/webp" : "image/jpeg";
-  const kb = (url: string) => (url.length * 3) / 4 / 1024;
-  let out = "";
-  for (const q of [0.8, 0.72, 0.65, 0.6]) {
-    out = c.toDataURL(type, q);
-    if (kb(out) <= budget) break;
-  }
-  return out;
-}
+// Images are compressed in the browser and uploaded to object storage (lib/uploads/image-upload.ts);
+// the draft and the published story keep only their URLs.
 
 const imageFiles = (list?: FileList | null) => Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
 
@@ -259,14 +236,34 @@ export function WriterPage() {
   }, []);
 
   /* insert dropped / pasted / picked images into the story */
-  const insertImages = useCallback(async (view: EditorView, files: File[], pos?: number) => {
-    for (const f of files) {
-      const src = await readImage(f);
-      const node = view.state.schema.nodes.image.create({ src, alt: "", layout: "column" });
-      const at = pos ?? view.state.selection.to;
-      view.dispatch(view.state.tr.insert(Math.min(at, view.state.doc.content.size), node));
-    }
-  }, []);
+  const [uploading, setUploading] = useState(0);
+  const upload = useCallback(
+    async (file: Blob, kind: "cover" | "body") => {
+      setUploading((n) => n + 1);
+      try {
+        return await uploadImage(file, kind);
+      } catch (e) {
+        say((e as Error)?.message || "The image could not be added.");
+        return null;
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    },
+    [say],
+  );
+
+  const insertImages = useCallback(
+    async (view: EditorView, files: File[], pos?: number) => {
+      for (const f of files) {
+        const src = await upload(f, "body");
+        if (!src) continue;
+        const node = view.state.schema.nodes.image.create({ src, alt: "", layout: "column" });
+        const at = pos ?? view.state.selection.to;
+        view.dispatch(view.state.tr.insert(Math.min(at, view.state.doc.content.size), node));
+      }
+    },
+    [upload],
+  );
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -368,7 +365,8 @@ export function WriterPage() {
 
   const setCover = async (files: File[]) => {
     if (!files[0]) return;
-    persist({ cover: await readImage(files[0], 1600, 280) });
+    const url = await upload(files[0], "cover");
+    if (url) persist({ cover: url });
   };
 
   const counts = useEditorState({
@@ -392,17 +390,24 @@ export function WriterPage() {
     if (!ready) return say("Add a title and a few lines first.");
     if (!draft.room) return say("Pick a Room so readers can find your story.");
     if (!editor) return;
-    const input = { title: draft.title, subtitle: draft.dek, room: draft.room, cover: draft.cover, doc: editor.getJSON() };
-    // Images travel inside the story until uploads exist; server actions accept about 1 MB.
-    if (JSON.stringify(input).length > 950_000) return say("This story has too many images to publish for now. Remove one or two and try again.");
+    if (uploading) return say("Wait a moment, an image is still uploading.");
     setPublishing(true);
     try {
-      const res = await publishArticle(input);
+      // Drafts from before uploads existed may still hold images inline: upload them first.
+      let doc = editor.getJSON();
+      let cover = draft.cover;
+      if (JSON.stringify(doc).includes("data:image/")) {
+        doc = await uploadInlineImages(doc);
+        editor.commands.setContent(doc);
+      }
+      if (isInlineImage(cover)) cover = await uploadImage(await (await fetch(cover)).blob(), "cover");
+      if (cover !== draft.cover) persist({ cover });
+      const res = await publishArticle({ title: draft.title, subtitle: draft.dek, room: draft.room, cover, doc });
       if (!res.ok) return say(res.error);
       localStorage.removeItem(KEY);
       router.push(`/articles/${res.slug}`);
-    } catch {
-      say("Could not publish right now. Your draft is still saved on this device.");
+    } catch (e) {
+      say((e as Error)?.message?.startsWith("The image") ? (e as Error).message : "Could not publish right now. Your draft is still saved on this device.");
     } finally {
       setPublishing(false);
     }
@@ -419,8 +424,8 @@ export function WriterPage() {
       <div className="rd-bar tex" data-texture={prefs.texture}>
         <div className="rd-bar__in">
           <span className="wr-status" aria-live="polite">
-            <span className={`wr-dot is-${saved}`} aria-hidden="true" />
-            {words === 0 && !draft.cover ? "New draft" : saved === "saving" ? "Saving" : saved === "saved" ? "Draft saved" : "Draft"}
+            <span className={`wr-dot is-${uploading ? "saving" : saved}`} aria-hidden="true" />
+            {uploading ? "Adding image" : words === 0 && !draft.cover ? "New draft" : saved === "saving" ? "Saving" : saved === "saved" ? "Draft saved" : "Draft"}
           </span>
           <span className="rd-left">
             {words} words · {minutes} min read

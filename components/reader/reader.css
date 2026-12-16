@@ -50,6 +50,8 @@
 .rd-article[data-leading="tight"] { --lh: 1.55; }
 .rd-article[data-leading="loose"] { --lh: 2; }
 .rd-head, .rd-body, .rd-end { max-width: var(--measure); margin-inline: auto; }
+/* A word longer than the column (a pasted link, a key held down) breaks instead of running off the page. */
+.rd-head, .rd-body, .rd-end, .wr-prose { overflow-wrap: anywhere; }
 
 .rd-room { font-family: var(--font-geist-mono), monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .rd-room::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--room); vertical-align: 0.05em; }

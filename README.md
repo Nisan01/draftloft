@@ -110,24 +110,51 @@ Draft Loft follows a role-based product model.
 
 ## Current Development Status
 
-Draft Loft is currently a Next.js front-end/product scaffold with sample data. Its main routes, layouts, reader and writer experiences, and administrative screens are in place.
+Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, publishing and each reader's own data (saved stories, highlights, reading progress, reading settings, My Rooms) are stored in the database. Login is not built yet: until it is, everyone uses one shared demo account.
 
 | Area | Current status |
 | --- | --- |
 | Landing page | Done: five-scene cinematic scroll journey (3D shelf, reading modes, Rooms, notebook) |
-| Feed and discovery | Working with sample article data |
-| Article reader | Done (dummy content): reading settings, focus mode, highlights, bookmarks |
-| Writer editor | Done at `/write` (Tiptap): rich text, images, pull quotes, autosave; publishing waits for login |
-| Writer dashboard | Route structure for drafts, articles, analytics, and settings |
-| Admin panel | Route structure for metrics, moderation, users, tags, and featured content |
-| Search API | Working against local mock article data |
-| Theme and preferences | Front-end components available |
-| Authentication | Placeholder; NextAuth not yet integrated |
-| Database | Neon + Drizzle: users (NextAuth-ready), rooms, articles, tags; seeded; Explore, Rooms and reader read from it |
-| Media uploads | UploadThing integration is pending |
-| Persistence | Production database integration is pending |
+| Explore and Rooms | Done: read stories from the database (cached for 60 seconds) |
+| Article reader | Done: reading settings, focus mode, highlights, bookmarks, reading progress, all saved to the database |
+| Writer editor | Done at `/write` (Tiptap): rich text, images, autosaved drafts on this device, **Publish saves to the database** |
+| Account page | Done: Continue reading, Saved, Highlights, Reading mode, My Rooms, History and My writing from the database |
+| Database | Neon Postgres + Drizzle: users, rooms, articles, tags, bookmarks, highlights, reading progress, reading preferences, followed Rooms |
+| Authentication | Not yet: NextAuth comes last; the database tables for it already exist |
+| Media | Done: images are compressed in the browser (WebP, about 250 to 450 KB) and uploaded straight to S3-compatible object storage; stories keep only the image links |
+| Writer dashboard, Admin panel | Route structure only |
+| Comments, reactions, follows, notifications | Not yet (next phase) |
+| CI/CD | GitHub Actions: type check, lint and build on every push and pull request; deploys to Vercel from `main` |
 
-Features shown in the current interface may use sample data or placeholder actions until their backend integrations are completed.
+Screens not listed as done (dashboard, admin) still use sample data or placeholder actions.
+
+### Update: 7 December 2026
+
+**Database (Neon Postgres + Drizzle)**
+- Explore, Rooms and the article reader now read real stories from the database. 11 Rooms, 28 writers and 198 stories are loaded by the seed script.
+- Pages load in about 50 ms once cached: story data is cached for 60 seconds, each page needs one database round trip, and an article shows a quiet loading placeholder while it opens.
+- The `users` table already has the shape NextAuth expects, so adding login later will not change existing data.
+
+**Publishing**
+- **Publish** on `/write` saves the story and opens it. It appears on Explore and in its Room straight away.
+- The first published story upgrades the account from reader to writer.
+- Images are resized and turned into WebP in the browser (about 100 to 200 KB each). A story can carry about 1 MB of images for now.
+
+### Update: 16 December 2026
+
+**Images in object storage**
+- Images added in `/write` are compressed in the browser (WebP, up to 2000 px wide for the story and 2400 px for the cover, quality kept at 0.75 or above) and uploaded straight to an S3-compatible bucket with a short-lived signed link. The database stores only the link.
+- The 1 MB limit per story is gone.
+- Images from older stories have moved out of the database and were re-compressed on the way (0.36 MB to 0.27 MB). `npm run db:migrate-images` does this (dry run first; add `-- --apply` to move them) and is safe to run again.
+
+**Your reading, saved to your account**
+- Saved stories, highlights, how far you have read each story, your reading look (colour, size, typeface, texture, layout) and My Rooms are stored in the database.
+- Each Room page has an **Add to my Rooms** button.
+- The Account page shows only your real data, with short hints where a section is still empty.
+- Anything saved in the browser before this update is moved into the database automatically, once.
+
+**CI/CD**
+- The GitHub workflow type checks, lints and builds with the `DATABASE_URL` secret, then deploys `main` to Vercel.
 
 ### Update: 6 December 2026
 
@@ -147,7 +174,7 @@ Features shown in the current interface may use sample data or placeholder actio
 - **+** button on empty lines adds an image, heading, pull quote, list or divider.
 - Drop, paste or pick images; drag them between paragraphs; place them in the column, wide, or wrapped left or right.
 - Toolbar with undo and redo, alignment, heading, pull quote, add image, word count, Preview and Publish.
-- Drafts save automatically on this device. Publishing will work once accounts and the database are connected.
+- Drafts save automatically on this device. (Since 7 December, Publish saves to the database.)
 
 ---
 
@@ -159,7 +186,7 @@ Rather than simply explaining the platform with static sections, the page will v
 
 **The experience:**
 
-1. **Hero — Enter Draft Loft:** Brand identity, expressive typography, and a central 3D book or bookshelf.
+1. **Hero · Enter Draft Loft:** Brand identity, expressive typography, and a central 3D book or bookshelf.
 2. **Discover Stories:** The camera moves towards the bookshelf. Books separate, rotate, and reveal story previews.
 3. **Explore Rooms:** Bookshelf elements transform into topic-based Rooms and immersive discovery spaces.
 4. **Write Your Story:** The environment transitions into an open 3D notebook, introducing the writing and publishing experience.
@@ -167,10 +194,10 @@ Rather than simply explaining the platform with static sections, the page will v
 
 **Planned animation technology:**
 
-- Three.js / React Three Fiber — 3D environments, books, notebooks, lighting, and camera movements.
-- GSAP + ScrollTrigger — Cinematic scroll timelines, scene transitions, and typography animations.
-- Framer Motion — UI interactions and smaller transitions.
-- Lenis — Smooth scrolling coordinated with GSAP.
+- Three.js / React Three Fiber · 3D environments, books, notebooks, lighting, and camera movements.
+- GSAP + ScrollTrigger · Cinematic scroll timelines, scene transitions, and typography animations.
+- Framer Motion · UI interactions and smaller transitions.
+- Lenis · Smooth scrolling coordinated with GSAP.
 
 The creative direction combines modern editorial design, warm paper textures, expressive typography, and cinematic 3D storytelling.
 
@@ -184,16 +211,18 @@ The creative direction combines modern editorial design, warm paper textures, ex
 | UI Library | React 19.2.4 |
 | Language | TypeScript |
 | Styling | Tailwind CSS 4, Global CSS |
-| Database target | Neon Postgres |
-| ORM target | Drizzle ORM |
-| Authentication target | NextAuth |
-| Media storage target | UploadThing |
+| Database | Neon Postgres (serverless, HTTP driver) |
+| ORM | Drizzle ORM 1.0 (drizzle-kit for schema push and Studio) |
+| Rich text editor | Tiptap 3 |
+| Authentication | NextAuth (planned, last) |
+| Media storage | S3-compatible object storage (Neon storage), presigned uploads via the AWS SDK |
+| CI/CD | GitHub Actions + Vercel |
 | Validation | Local validation helpers |
 | 3D graphics | Three.js (plain, loaded on demand) |
 | Animation | GSAP (ScrollTrigger, SplitText), CSS for hovers |
 | Smooth scrolling | Lenis |
 
-The production integrations are still being developed. The current application can run its mock-data experience without production service credentials.
+The app needs a `DATABASE_URL` to run and to build (see below).
 
 ---
 
@@ -218,7 +247,31 @@ cd draftloft
 npm install
 ```
 
-### 3. Start the development server
+### 3. Add the database connection
+
+Create a `.env` file in the project root with your Neon connection string:
+
+```env
+DATABASE_URL="postgresql://user:password@your-host.neon.tech/neondb?sslmode=require"
+
+# Image storage (any S3-compatible bucket). Only needed to add images in /write.
+AWS_ENDPOINT_URL_S3="https://your-storage-endpoint"
+AWS_ACCESS_KEY_ID="..."
+AWS_SECRET_ACCESS_KEY="..."
+AWS_REGION="..."
+S3_BUCKET="draftloft-bucket"
+# Optional: serve images from a CDN or custom domain instead of the bucket address.
+# S3_PUBLIC_URL="https://images.example.com"
+```
+
+### 4. Create the tables and load sample stories
+
+```bash
+npm run db:push   # creates or updates the tables in Neon
+npm run db:seed   # loads the Rooms, writers and sample stories (safe to run again)
+```
+
+### 5. Start the development server
 
 ```bash
 npm run dev
@@ -226,99 +279,94 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 4. Build for production
+### 6. Check, lint and build
 
 ```bash
+npx tsc --noEmit
+npm run lint
 npm run build
 ```
 
-### 5. Run linting
-
-```bash
-npm run lint
-```
+Do not run `npm run build` while `npm run dev` is running: both write to the `.next` folder, and on Windows this causes `EPERM` file errors. If they appear, stop the dev server, delete `.next` and start again.
 
 ---
 
 ## Environment Configuration
 
-The current mock-data experience can run without production service credentials.
+| Variable | Needed for | Where to set it |
+| --- | --- | --- |
+| `DATABASE_URL` | Running and building the app | `.env` locally, GitHub Actions secret, and Vercel environment variables |
 
-Database integration requires:
+Use the **same** connection string in all three places. Vercel builds the app on its own servers and cannot see GitHub secrets. If a Vercel build fails with `relation "articles" does not exist`, its `DATABASE_URL` points to a different (empty) database.
 
-```env
-DATABASE_URL="postgresql://..."
-```
+More variables will be added with login, OAuth, file storage and email.
 
-Additional environment variables will be required as authentication, OAuth, media uploads, and email integrations are implemented.
-
-Never commit production credentials or secrets to the repository.
+Never commit production credentials or secrets to the repository (`.env*` is git-ignored).
 
 ---
 
 ## Database Development
 
-The project includes an initial Drizzle configuration.
+| Command | What it does |
+| --- | --- |
+| `npm run db:push` | Makes the Neon tables match the schema files |
+| `npm run db:seed` | Loads Rooms, writers and sample stories (upserts, safe to repeat) |
+| `npm run db:studio` | Opens Drizzle Studio to browse the data |
+| `npm run db:generate` / `npm run db:migrate` | SQL migrations, for when real data needs careful changes |
 
-Push the current schema:
+**Where things live**
 
-```bash
-npm run db:push
-```
+- `utils/db/schema/`: the tables. `auth.ts` (users and the NextAuth tables), `content.ts` (rooms, articles, tags), `reader.ts` (bookmarks, highlights, reading progress, reading preferences, followed Rooms).
+- `utils/db/seed.ts`: the seed script.
+- `lib/db/index.ts`: the shared database connection (`getDb()`).
+- `lib/db/queries/`: reads for pages (`stories.ts` for Explore, Rooms and the reader; `account.ts` for the Account page).
+- `app/actions/`: server actions the browser calls (`articles.ts` to publish, `reader.ts` for bookmarks, highlights, progress, settings and Rooms).
+- `lib/auth/current-user.ts`: who the current user is (the demo account until login exists).
 
-Open Drizzle Studio:
+**Tables**
 
-```bash
-npm run db:studio
-```
+| Group | Tables |
+| --- | --- |
+| Accounts | `users`, `accounts`, `sessions`, `verification_tokens` (NextAuth shape) |
+| Content | `rooms`, `articles` (body stored as JSON), `tags`, `article_tags` |
+| Reader data | `bookmarks`, `highlights`, `reading_progress`, `reading_preferences`, `user_rooms` |
 
-The existing schema is still a starter `users` table. The planned product schema will expand to support:
+Schema changes are not applied by CI/CD. After changing a schema file, run `npm run db:push` yourself.
 
-- Users and roles
-- Articles and drafts
-- Rooms and tags
-- Article-tag relationships
-- Reactions
-- Comments
-- Highlights
-- Follows
-- Bookmarks
-- Reading progress
-- Reports
-- Notifications
+---
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every push and pull request to `main`:
+
+1. Checks that the `DATABASE_URL` secret exists.
+2. Installs dependencies, type checks, lints and builds.
+3. On a push to `main`, deploys to Vercel (needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` secrets, and `DATABASE_URL` set in the Vercel project).
 
 ---
 
 ## Project Direction
 
-Draft Loft is being developed in phases.
+Draft Loft is being built in phases.
 
-**Phase 1 — Product Experience**
-- Landing page redesign.
-- Story discovery and feed.
-- Rooms and topic exploration.
-- Article reading experience.
-- Writing and publishing interface.
+**Product experience (done)**
+- Landing page, Explore, Rooms, article reader, writer and Account page.
 
-**Phase 2 — Core Backend**
-- Neon Postgres integration.
-- Complete Drizzle schema.
-- Authentication and role management.
-- Article and draft persistence.
-- Media uploads.
+**Database phase 1: content (done)**
+- Neon + Drizzle schema, seeded Rooms and stories, pages reading from the database, publishing.
 
-**Phase 3 — Engagement**
-- Comments and reactions.
-- Bookmarks and highlights.
-- Following writers.
-- Notifications.
-- Digital Bookshelf and reading progress.
+**Database phase 2: reader data (done)**
+- Saved stories, highlights, reading progress, reading settings and My Rooms per account.
 
-**Phase 4 — Administration**
-- Content moderation.
-- User and role management.
-- Featured stories and Room management.
-- Platform analytics.
+**Next: engagement**
+- Comments and reactions, following writers, notifications.
+
+**Then: administration**
+- Moderation reports, user and role management, featured stories, analytics.
+
+**Last: accounts and media**
+- NextAuth login (each reader gets their own data instead of the demo account).
+- Moving images from the database to file storage.
 
 ---
 
@@ -336,4 +384,4 @@ For detailed product requirements, design decisions, color-palette guidance, imp
 
 ---
 
-**Draft Loft — Discover something. Explore ideas. Tell your story.**
+**Draft Loft · Discover something. Explore ideas. Tell your story.**

@@ -13,7 +13,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx utils/db/seed.ts",
     "db:migrate-images": "tsx utils/db/migrate-images.ts",
-    "storage:cleanup": "tsx utils/db/cleanup-images.ts"
+    "storage:cleanup": "tsx utils/db/cleanup-images.ts",
+    "admin:grant": "tsx utils/db/grant-admin.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1191.0",

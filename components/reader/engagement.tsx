@@ -64,7 +64,12 @@ export function Reactions({ slug, state, setState, signedIn, onSignIn, say }: { 
       {REACTIONS.map((r) => (
         <button key={r.id} type="button" className="rd-react__btn" aria-pressed={state.mine.includes(r.id)} onClick={() => toggle(r.id)}>
           {r.label}
-          {state.counts[r.id] > 0 && <span className="rd-react__n">{state.counts[r.id]}</span>}
+          <span className="rd-react__tally">
+            <span className="rd-react__e" aria-hidden="true">
+              {r.emoji}
+            </span>
+            {state.counts[r.id] > 0 && <span className="rd-react__n">{state.counts[r.id]}</span>}
+          </span>
         </button>
       ))}
     </div>

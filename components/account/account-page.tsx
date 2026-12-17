@@ -377,9 +377,9 @@ export function AccountPage({ data }: { data: AccountData }) {
               <h1 id="ac-name">{profile.name}</h1>
               <p className="ac-handle">
                 <span>@{profile.handle}</span>
-                <span>{joined(data.profile.joined)}</span>
               </p>
               {profile.bio && <p className="ac-bio">{profile.bio}</p>}
+              <p className="ac-since">{joined(data.profile.joined)}</p>
             </div>
             <div className="ac-actions">
               <button type="button" className="ac-btn ac-btn--solid" onClick={() => setEditing(true)}>
@@ -391,6 +391,11 @@ export function AccountPage({ data }: { data: AccountData }) {
               {data.profile.username && (
                 <Link className="ac-btn" href={`/writers/${data.profile.username}`}>
                   Public profile
+                </Link>
+              )}
+              {data.profile.role === "admin" && (
+                <Link className="ac-btn" href="/admin">
+                  Admin
                 </Link>
               )}
               <form action={signOutNow}>

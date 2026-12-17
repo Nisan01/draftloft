@@ -73,6 +73,7 @@ export const reports = pgTable(
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     resolvedAt: timestamp("resolved_at", { mode: "date" }),
     resolution: text("resolution"), // "dismissed" | "removed"
+    resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
   },
   (t) => [uniqueIndex("reports_reporter_comment_idx").on(t.reporterId, t.commentId), index("reports_open_idx").on(t.resolvedAt, t.createdAt)],
 );

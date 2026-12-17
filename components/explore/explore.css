@@ -19,8 +19,6 @@
 .explore[data-tone="ink"] :is(.p-card, .note) :is(h3, h3 a) { color: #f7f2eb; }
 .explore[data-tone="ink"] :is(.p-card, .note) :is(.ex-taste, .ex-meta, .ex-tag) { color: #cfc9bc; }
 .explore[data-tone="ink"] :is(.p-card, .note) .ex-more { color: #b5c48f; }
-.explore[data-tone="ink"] .ex-search input { color: #f7f2eb; }
-.explore[data-tone="ink"] .ex-search input::placeholder, .explore[data-tone="ink"] .ex-search svg { color: #cfc9bc; }
 .explore .ex-toolbar { background: color-mix(in srgb, var(--page) 94%, transparent); }
 .explore .p-card { border-color: rgba(55, 55, 47, 0.12); }
 
@@ -137,8 +135,7 @@
 .ex-chip[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 /* ---------- Room search ---------- */
-.ex-search { position: relative; display: flex; align-items: center; gap: 0.75rem; margin: -0.75rem 0 2rem; padding: 0 1.1rem; height: 3.4rem; max-width: 40rem; border: 1px solid var(--hair); border-radius: 999px; background: var(--card); transition: border-color 200ms; }
-.ex-search:focus-within { border-color: var(--olive-deep); box-shadow: 0 0 0 3px color-mix(in srgb, var(--olive) 25%, transparent); }
+.ex-search { position: relative; display: flex; align-items: center; gap: 0.75rem; margin: -0.75rem 0 2rem; padding: 0 1.1rem; height: 3.4rem; max-width: 40rem; border: 1px solid var(--hair); border-radius: 999px; background: #fbf8f3; } /* stays neutral whatever card colour is picked */
 .ex-search svg { width: 1.15rem; flex: none; color: var(--ink-soft); }
 .ex-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font: inherit; font-size: 1rem; color: var(--ink); outline: none; }
 .ex-search input::placeholder { color: var(--ink-soft); opacity: 0.8; }

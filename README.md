@@ -123,10 +123,11 @@ Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, 
 | Authentication | Done: sign in with Google or GitHub (Auth.js, sessions stored in the database) |
 | Media | Done: images are compressed in the browser (WebP, about 250 to 450 KB) and uploaded straight to S3-compatible object storage; stories keep only the image links |
 | Engagement | Done: responses with replies, five reactions, following writers, writer profiles, notifications |
-| Writer dashboard, Admin panel | Route structure only |
+| Admin panel | Done: overview numbers, moderation of reported responses, user roles, featuring and unpublishing stories |
+| Writer dashboard | Route structure only |
 | CI/CD | GitHub Actions: type check, lint and build on every push and pull request; deploys to Vercel from `main` |
 
-Screens not listed as done (feed, search, tags, writers index, dashboard, admin) still use sample data or placeholder actions.
+Screens not listed as done (feed, search, tags, writers index, dashboard) still use sample data or placeholder actions.
 
 ### Update: 7 December 2026
 
@@ -141,6 +142,13 @@ Screens not listed as done (feed, search, tags, writers index, dashboard, admin)
 - Images are resized and turned into WebP in the browser (about 100 to 200 KB each). A story can carry about 1 MB of images for now.
 
 ### Update: 17 December 2026
+
+**Admin panel** (`/admin`, admins only)
+- **Overview**: accounts, writers, stories, responses, reactions and reported responses, with the last 7 days.
+- **Moderation**: reported responses, one card each; keep or remove, and see who resolved what.
+- **Users**: search, filter by role, change roles. Nobody can remove their own admin role.
+- **Stories**: feature a story (it leads Explore and its Room), unpublish it (hidden everywhere, nothing deleted) or put it back.
+- Make the first admin with `npm run admin:grant -- <username or email>` (the person must have signed in once). After that, admins manage roles in `/admin/users`. Admins open the panel from the **Admin** button on their Account page.
 
 **Engagement**
 - Every story has reactions (Insightful, Loved it, Made me think, Inspiring, Learned something) and a **Responses** section with one level of replies. People can remove their own responses; a story's writer and admins can remove any response on it; anyone signed in can report one.
@@ -332,6 +340,7 @@ Never commit production credentials or secrets to the repository (`.env*` is git
 | `npm run db:push` | Makes the Neon tables match the schema files |
 | `npm run db:seed` | Loads Rooms, writers and sample stories (upserts, safe to repeat) |
 | `npm run db:studio` | Opens Drizzle Studio to browse the data |
+| `npm run admin:grant -- <username or email>` | Makes an existing account an admin |
 | `npm run db:generate` / `npm run db:migrate` | SQL migrations, for when real data needs careful changes |
 
 **Where things live**
@@ -386,11 +395,14 @@ Draft Loft is being built in phases.
 **Engagement (done)**
 - Responses and reactions, following writers, notifications.
 
-**Next: administration**
-- Moderation of reported responses, user and role management, featured stories, analytics.
+**Administration (done)**
+- Moderation of reported responses, user roles, featured and unpublished stories.
+
+**Next: writer dashboard**
+- Edit and unpublish your own stories, drafts on your account, per-story numbers.
 
 **Then: the remaining sample-data screens**
-- Feed, search, tags, writers index and the writer dashboard.
+- Feed, search, tags and the writers index.
 
 ---
 

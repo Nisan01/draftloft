@@ -10,7 +10,7 @@ import { SiteHeader } from "@/components/site/header";
 import { SiteFooter } from "@/components/site/footer";
 import { LAYOUTS, type Slot } from "./layouts";
 import { FollowRoom } from "@/components/rooms/follow-room";
-import { FEATURE, ROOMS, ROOM_LINES, STORIES, roomColor, roomSlug, storiesFor, type Room, type Story } from "./content";
+import { FEATURE, ROOMS, ROOM_LINES, STORIES, roomColor, roomPhoto, roomSlug, storiesFor, type Room, type Story } from "./content";
 import "../landing/landing.css";
 import "./explore.css";
 
@@ -210,7 +210,7 @@ function MixB({ stories }: { stories: Story[] }) {
         {notes.map((s, i) => (
           <article key={s.slug} className="note" data-pop data-lift data-rot={[-2, 1.6, -0.8, 2.2][i % 4]} data-y={[0, 24, -8, 32][i % 4]} style={{ ["--room" as string]: roomColor(s.room) }}>
             <span className="pin" aria-hidden="true" />
-            {s.image && i % 2 === 0 && <img src={s.image} alt="" loading="lazy" />}
+            <img src={s.image ?? roomPhoto(s.room, i + 1)} alt="" loading="lazy" />
             <Tag room={s.room} />
             <h3>
               <Link href={href(s)}>{s.title}</Link>
@@ -240,7 +240,7 @@ const TONES = [
 type Tone = (typeof TONES)[number]["id"];
 
 /** Explore (all Rooms), or one Room's page when `room` is given. */
-export function ExplorePage({ room: only, stories, feature: given }: { room?: Room; stories?: Story[]; feature?: Story } = {}) {
+export function ExplorePage({ room: only, stories, feature: given, board }: { room?: Room; stories?: Story[]; feature?: Story; board?: Story[] } = {}) {
   // `stories` comes from the database; the dummy content is only a fallback.
   const base = useMemo(() => (stories?.length ? stories : only ? storiesFor(only) : STORIES), [stories, only]);
   const feature = useMemo(
@@ -410,39 +410,37 @@ export function ExplorePage({ room: only, stories, feature: given }: { room?: Ro
             )}
           </div>
           <Toolbar room={room} setRoom={pick} onShuffle={surprise} linkRooms={!!only} />
-          {only && (
-            <div className="ex-search">
-              <label htmlFor="room-search" className="sr-only">
-                Search {only} stories
-              </label>
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="m13.2 13.2 3.8 3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <input
-                id="room-search"
-                type="search"
-                placeholder={`Search ${only} by title, idea or writer`}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setDeal((d) => d + 1);
-                }}
-                autoComplete="off"
-              />
-              {query && (
-                <span className="ex-search__count" aria-live="polite">
-                  {items.length} {items.length === 1 ? "story" : "stories"}
-                </span>
-              )}
-            </div>
-          )}
+          <div className="ex-search">
+            <label htmlFor="room-search" className="sr-only">
+              Search {only ?? "Explore"} stories
+            </label>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.4" />
+              <path d="m13.2 13.2 3.8 3.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
+            <input
+              id="room-search"
+              type="search"
+              placeholder={only ? `Search ${only} by title, idea or writer` : "Search stories by title, idea or writer"}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setDeal((d) => d + 1);
+              }}
+              autoComplete="off"
+            />
+            {query && (
+              <span className="ex-search__count" aria-live="polite">
+                {items.length} {items.length === 1 ? "story" : "stories"}
+              </span>
+            )}
+          </div>
           <div className="ex-grid" aria-live="polite">
             {items.length ? (
               <PinboardGrid items={items} layout={layout} />
             ) : (
               <p className="ex-empty">
-                No stories in {only ?? "this Room"} match &ldquo;{query}&rdquo;. Try a shorter word, or{" "}
+                No stories {only ? `in ${only}` : room === "All" ? "here" : `in ${room}`} match &ldquo;{query}&rdquo;. Try a shorter word, or{" "}
                 <button type="button" onClick={() => setQuery("")}>
                   clear the search
                 </button>
@@ -453,7 +451,7 @@ export function ExplorePage({ room: only, stories, feature: given }: { room?: Ro
         </section>
 
         <FeatureB s={feature} />
-        <MixB stories={rest} />
+        <MixB stories={board?.length ? board.filter((s) => s.slug !== feature.slug) : rest} />
       </main>
 
       <SiteFooter />

@@ -64,6 +64,21 @@ export const getRoomStories = cached(async (roomSlug: string, limit: number = 18
   return rows.map(toStory);
 }, "room");
 
+/** "Left on the board this week": the newest story from each Room, newest first, so the board mixes Rooms. */
+export const getBoardStories = cached(async (limit: number = 8) => {
+  const rows = await getDb()
+    .selectDistinctOn([articles.roomId], { ...storyColumns, at: articles.publishedAt })
+    .from(articles)
+    .innerJoin(users, eq(articles.authorId, users.id))
+    .leftJoin(rooms, eq(articles.roomId, rooms.id))
+    .where(eq(articles.status, "published"))
+    .orderBy(articles.roomId, desc(articles.publishedAt));
+  return rows
+    .sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0))
+    .slice(0, limit)
+    .map(toStory);
+}, "board");
+
 /** Published story counts per Room name. */
 export const getRoomCounts = cached(async () => {
   const rows = await getDb()

@@ -34,6 +34,8 @@ const img = (room: Room, n: number) => {
   return `/rooms/${photos[(n - 1) % photos.length]}.jpg`;
 };
 export const roomCover = (room: Room) => img(room, 1);
+/** A Room photo for a story with no picture of its own; `n` varies it between neighbours. */
+export const roomPhoto = (room: Room, n = 1) => img(room, n);
 
 export const STORIES: Story[] = [
   { slug: "the-quiet-server", title: "The server that never slept", taste: "For eleven years one machine in a basement kept a small town's library online. Then someone finally unplugged it.", author: "Mira Okafor", room: "Tech", minutes: 7, image: img("Tech", 1) },

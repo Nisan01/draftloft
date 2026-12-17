@@ -2,12 +2,13 @@
 
 .ac-top { padding-bottom: 0; }
 .ac-profile { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(1.25rem, 3vw, 2.5rem); padding-bottom: clamp(2rem, 5vw, 3.5rem); }
-.ac-avatar { display: grid; place-items: center; width: clamp(6rem, 12vw, 9rem); height: clamp(6rem, 12vw, 9rem); border-radius: 50%; background: var(--olive-deep); color: var(--paper); font-family: var(--display); font-size: clamp(2.2rem, 4.5vw, 3.4rem); font-weight: 400; letter-spacing: -0.03em; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--hair), 0 18px 40px -20px rgba(55, 55, 47, 0.5); }
-.explore img.ac-avatar { object-fit: cover; }
+.ac-avatar { display: grid; place-items: center; width: clamp(9.5rem, 22vw, 17rem); height: clamp(9.5rem, 22vw, 17rem); border-radius: 50%; background: var(--olive-deep); color: var(--paper); font-family: var(--display); font-size: clamp(2.2rem, 4.5vw, 3.4rem); font-weight: 400; letter-spacing: -0.03em; box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--hair), 0 18px 40px -20px rgba(55, 55, 47, 0.5); }
+.explore img.ac-avatar { width: clamp(9.5rem, 22vw, 17rem); height: clamp(9.5rem, 22vw, 17rem); object-fit: cover; }
 .ac-who h1 { font-size: clamp(2.6rem, 6vw, 5rem); line-height: 0.95; letter-spacing: -0.04em; }
 .ac-handle { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin-top: 0.7rem; font-size: 0.92rem; color: var(--ink-soft); }
 .ac-handle span:first-child { color: var(--olive-deep); font-weight: 500; }
-.ac-bio { margin-top: 0.9rem; max-width: 46ch; color: var(--ink-soft); line-height: 1.5; text-wrap: pretty; }
+.ac-bio { margin-top: 1.1rem; padding-left: 1rem; max-width: 42ch; border-left: 2px solid var(--olive); font-family: var(--display); font-style: italic; font-size: clamp(1.1rem, 1.6vw, 1.3rem); line-height: 1.45; letter-spacing: -0.01em; color: var(--ink); text-wrap: pretty; }
+.ac-since { margin-top: 1.4rem; font-size: 0.72rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
 
 /* ---------- buttons ---------- */
 .ac-actions { align-self: start; display: flex; gap: 0.6rem; flex-wrap: wrap; }
@@ -164,7 +165,7 @@
 .ac-dialog form { display: grid; gap: 1.1rem; padding: 1.75rem; }
 .ac-dialog h2 { font-family: var(--display); font-weight: 340; font-size: 2rem; letter-spacing: -0.03em; }
 .ac-dialog__photo { display: flex; align-items: center; gap: 1.1rem; }
-.ac-dialog__photo .ac-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.6rem; box-shadow: none; object-fit: cover; }
+.explore .ac-dialog__photo .ac-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.6rem; box-shadow: none; object-fit: cover; }
 .ac-field { display: grid; gap: 0.4rem; font-size: 0.85rem; font-weight: 500; }
 .ac-field input, .ac-field textarea { padding: 0.7rem 0.85rem; border: 1px solid var(--hair); border-radius: 10px; background: #fbf8f3; font: inherit; font-size: 1rem; font-weight: 400; color: var(--ink); resize: vertical; }
 .ac-field input:focus, .ac-field textarea:focus { outline: 2px solid var(--olive-deep); outline-offset: 1px; }
@@ -192,3 +193,9 @@
   .ac-swatches { grid-template-columns: repeat(2, 1fr); }
 }
 .ac-badge { min-width: 1.2rem; padding: 0 0.35rem; border-radius: 999px; background: var(--olive-deep); color: var(--paper); font-size: 0.72rem; line-height: 1.2rem; text-align: center; }
+
+/* With the larger photo, the buttons move to their own row below so the name and bio keep their width. */
+@media (max-width: 1180px) {
+  .ac-profile { grid-template-columns: auto 1fr; }
+  .ac-actions { grid-column: 1 / -1; }
+}

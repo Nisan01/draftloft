@@ -385,6 +385,14 @@ export function AccountPage({ data }: { data: AccountData }) {
               <button type="button" className="ac-btn ac-btn--solid" onClick={() => setEditing(true)}>
                 Edit profile
               </button>
+              <Link className="ac-btn" href="/notifications">
+                Notifications{data.unread > 0 && <span className="ac-badge">{data.unread}</span>}
+              </Link>
+              {data.profile.username && (
+                <Link className="ac-btn" href={`/writers/${data.profile.username}`}>
+                  Public profile
+                </Link>
+              )}
               <form action={signOutNow}>
                 <button type="submit" className="ac-btn">
                   Log out

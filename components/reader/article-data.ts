@@ -10,7 +10,7 @@ export type Block =
   | { type: "quote"; text: string }
   | { type: "img"; src: string; caption: string };
 
-export type Article = Story & { image: string; published: string; blocks: Block[] };
+export type Article = Story & { image: string; published: string; blocks: Block[]; authorUsername?: string | null; authorImage?: string | null };
 
 /** Every story the site links to, de-duplicated by slug. */
 function allStories(): Story[] {

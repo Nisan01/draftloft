@@ -177,3 +177,63 @@
 
 /* header + toolbar are see-through at the top; their texture only shows once they sit over text */
 .reader:not(.rd--scrolled) .rd-bar.tex::before, .reader:not(.rd--scrolled) .rd-bar.tex::after { display: none; }
+
+/* ---------- Phase 3: follow, reactions, responses ---------- */
+.rd-byline strong a { color: inherit; }
+.rd-byline strong a:hover { color: var(--accent); }
+.reader .rd-follow { margin-left: auto; border-color: var(--foreground); background: var(--foreground); color: var(--background); }
+.reader .rd-follow:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground, var(--background)); }
+.reader .rd-follow[aria-pressed="true"] { background: transparent; border-color: var(--border); color: var(--foreground); }
+.reader .rd-follow[aria-pressed="true"]:hover { border-color: var(--foreground); }
+a.rd-tool { text-decoration: none; }
+
+.rd-face { display: grid; place-items: center; flex: none; border-radius: 50%; object-fit: cover; background: var(--room); color: #fbf8f3; font-family: var(--display); }
+.rd-face--m { width: 2.6rem; height: 2.6rem; font-size: 1rem; }
+.rd-face--s { width: 1.9rem; height: 1.9rem; font-size: 0.75rem; }
+
+.rd-react { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; font-family: var(--font-geist-sans), system-ui, sans-serif; }
+.rd-react__btn { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.95rem; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 0.86rem; cursor: pointer; transition: border-color 180ms, background-color 180ms, color 180ms; }
+.rd-react__btn:hover { border-color: var(--foreground); }
+.rd-react__btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--foreground); }
+.rd-react__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rd-react__n { font-variant-numeric: tabular-nums; color: var(--muted); }
+.rd-react__btn[aria-pressed="true"] .rd-react__n { color: var(--accent); }
+
+.rd-resp { max-width: var(--measure); margin: clamp(3rem, 7vw, 4.5rem) auto 0; font-family: var(--font-geist-sans), system-ui, sans-serif; overflow-wrap: anywhere; scroll-margin-top: 8.5rem; }
+.explore .rd-resp h2 { display: flex; align-items: baseline; gap: 0.6rem; margin-bottom: 1.25rem; font-size: clamp(1.6rem, 2.6vw, 2rem); color: var(--foreground); }
+.rd-resp__n { font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.95rem; font-weight: 400; color: var(--muted); }
+.rd-resp__signin { margin: 0 0 1rem; }
+.rd-resp__empty { margin-top: 1.5rem; color: var(--muted); font-size: 0.92rem; }
+
+.rd-compose { display: grid; gap: 0.6rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in srgb, var(--foreground) 3%, transparent); transition: border-color 200ms; }
+.rd-compose:focus-within { border-color: var(--foreground); }
+.rd-compose textarea { width: 100%; min-height: 3.2rem; max-height: 22rem; resize: none; border: 0; background: none; padding: 0; color: var(--foreground); font-family: var(--rd-font); font-size: 1rem; line-height: 1.6; outline: none; }
+.rd-compose textarea::placeholder { color: var(--muted); opacity: 0.85; }
+.rd-compose__foot { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; }
+.rd-compose__left { margin-right: auto; font-size: 0.78rem; color: var(--muted); }
+.rd-compose__err { margin-right: auto; font-size: 0.82rem; color: #9a3b2a; }
+.reader .rd-compose__go { padding: 0.45rem 1.05rem; font-size: 0.86rem; }
+.reader .rd-compose__go:disabled { opacity: 0.4; cursor: default; }
+.reader .rd-compose__go:disabled:hover { background: var(--foreground); border-color: var(--foreground); }
+
+.rd-textbtn { border: 0; background: none; padding: 0.2rem 0; font: inherit; font-size: 0.82rem; color: var(--muted); cursor: pointer; }
+.rd-textbtn:hover { color: var(--foreground); }
+.rd-textbtn--strong { color: var(--foreground); font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+.rd-textbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.rd-thread { list-style: none; margin: 0; padding: 0; }
+.rd-resp > .rd-thread > li { padding: 1.4rem 0; border-bottom: 1px solid var(--border); }
+.rd-resp > .rd-thread > li:last-child { border-bottom: 0; }
+.rd-thread--replies { display: grid; gap: 1.1rem; margin: 1.1rem 0 0 0.9rem; padding-left: 1.1rem; border-left: 1px solid var(--border); }
+.rd-c__head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; font-size: 0.88rem; }
+.rd-c__name { font-weight: 500; color: var(--foreground); }
+a.rd-c__name:hover { color: var(--accent); }
+.rd-c__badge { padding: 0.1rem 0.5rem; border: 1px solid var(--accent); border-radius: 999px; font-size: 0.68rem; letter-spacing: 0.04em; color: var(--accent); }
+.rd-c__when { font-size: 0.8rem; color: var(--muted); }
+.rd-c__body { margin: 0.6rem 0 0; font-family: var(--rd-font); font-size: 1rem; line-height: 1.65; white-space: pre-line; color: var(--foreground); }
+.rd-c__acts, .rd-c__ask { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.55rem; }
+.rd-c__ask span { font-size: 0.84rem; color: var(--foreground); }
+.rd-c--gone p { margin: 0; font-size: 0.88rem; font-style: italic; color: var(--muted); }
+
+/* focus mode: only the story */
+.rd--focus .rd-react, .rd--focus .rd-resp-wrap { display: none; }

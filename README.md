@@ -122,11 +122,11 @@ Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, 
 | Database | Neon Postgres + Drizzle: users, rooms, articles, tags, bookmarks, highlights, reading progress, reading preferences, followed Rooms |
 | Authentication | Done: sign in with Google or GitHub (Auth.js, sessions stored in the database) |
 | Media | Done: images are compressed in the browser (WebP, about 250 to 450 KB) and uploaded straight to S3-compatible object storage; stories keep only the image links |
+| Engagement | Done: responses with replies, five reactions, following writers, writer profiles, notifications |
 | Writer dashboard, Admin panel | Route structure only |
-| Comments, reactions, follows, notifications | Not yet (next phase) |
 | CI/CD | GitHub Actions: type check, lint and build on every push and pull request; deploys to Vercel from `main` |
 
-Screens not listed as done (dashboard, admin) still use sample data or placeholder actions.
+Screens not listed as done (feed, search, tags, writers index, dashboard, admin) still use sample data or placeholder actions.
 
 ### Update: 7 December 2026
 
@@ -139,6 +139,14 @@ Screens not listed as done (dashboard, admin) still use sample data or placehold
 - **Publish** on `/write` saves the story and opens it. It appears on Explore and in its Room straight away.
 - The first published story upgrades the account from reader to writer.
 - Images are resized and turned into WebP in the browser (about 100 to 200 KB each). A story can carry about 1 MB of images for now.
+
+### Update: 17 December 2026
+
+**Engagement**
+- Every story has reactions (Insightful, Loved it, Made me think, Inspiring, Learned something) and a **Responses** section with one level of replies. People can remove their own responses; a story's writer and admins can remove any response on it; anyone signed in can report one.
+- Follow writers from the story byline or from their profile at `/writers/<username>`, which now shows their real stories and follower counts.
+- `/notifications` lists responses, replies, reactions, new followers and new stories from writers you follow. A small dot on **Account** in the header shows when something new is waiting.
+- Visitors can read responses and see counts; reacting, responding and following ask them to sign in.
 
 ### Update: 16 December 2026
 
@@ -328,12 +336,13 @@ Never commit production credentials or secrets to the repository (`.env*` is git
 
 **Where things live**
 
-- `utils/db/schema/`: the tables. `auth.ts` (users and the NextAuth tables), `content.ts` (rooms, articles, tags), `reader.ts` (bookmarks, highlights, reading progress, reading preferences, followed Rooms).
+- `utils/db/schema/`: the tables. `auth.ts` (users and the NextAuth tables), `content.ts` (rooms, articles, tags), `reader.ts` (bookmarks, highlights, reading progress, reading preferences, followed Rooms), `engagement.ts` (comments, reactions, follows, notifications, reports).
 - `utils/db/seed.ts`: the seed script.
 - `lib/db/index.ts`: the shared database connection (`getDb()`).
 - `lib/db/queries/`: reads for pages (`stories.ts` for Explore, Rooms and the reader; `account.ts` for the Account page).
-- `app/actions/`: server actions the browser calls (`articles.ts` to publish, `reader.ts` for bookmarks, highlights, progress, settings and Rooms).
-- `lib/auth/current-user.ts`: who the current user is (the demo account until login exists).
+- `app/actions/`: server actions the browser calls (`articles.ts` to publish, `reader.ts` for bookmarks, highlights, progress, settings and Rooms, `comments.ts` and `engagement.ts` for responses, reactions and follows, `notifications.ts`).
+- `app/api/engagement/[slug]` and `app/api/notifications/unread`: reads the reader and the header make on every page.
+- `lib/auth/current-user.ts`: who the current user is (null for visitors).
 
 **Tables**
 
@@ -342,6 +351,7 @@ Never commit production credentials or secrets to the repository (`.env*` is git
 | Accounts | `users`, `accounts`, `sessions`, `verification_tokens` (NextAuth shape) |
 | Content | `rooms`, `articles` (body stored as JSON), `tags`, `article_tags` |
 | Reader data | `bookmarks`, `highlights`, `reading_progress`, `reading_preferences`, `user_rooms` |
+| Engagement | `comments`, `reactions`, `follows`, `notifications`, `reports` |
 
 Schema changes are not applied by CI/CD. After changing a schema file, run `npm run db:push` yourself.
 
@@ -370,15 +380,17 @@ Draft Loft is being built in phases.
 **Database phase 2: reader data (done)**
 - Saved stories, highlights, reading progress, reading settings and My Rooms per account.
 
-**Next: engagement**
-- Comments and reactions, following writers, notifications.
+**Accounts and media (done)**
+- Login with Google and GitHub; images in S3-compatible object storage.
 
-**Then: administration**
-- Moderation reports, user and role management, featured stories, analytics.
+**Engagement (done)**
+- Responses and reactions, following writers, notifications.
 
-**Last: accounts and media**
-- NextAuth login (each reader gets their own data instead of the demo account).
-- Moving images from the database to file storage.
+**Next: administration**
+- Moderation of reported responses, user and role management, featured stories, analytics.
+
+**Then: the remaining sample-data screens**
+- Feed, search, tags, writers index and the writer dashboard.
 
 ---
 

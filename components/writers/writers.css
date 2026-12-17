@@ -1,0 +1,19 @@
+/* Writer profiles and notifications. Built from the Account page pieces (account.css). */
+.wp-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 1rem; font-size: 0.9rem; color: var(--ink-soft); }
+.wp-stats span:first-child { color: var(--ink); font-weight: 500; }
+.wp-stories { padding-bottom: clamp(4rem, 8vw, 6rem); }
+
+/* ---------- notifications ---------- */
+.nt { max-width: 46rem; padding-bottom: clamp(4rem, 8vw, 6rem); }
+.nt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.nt-head .ex-h2 { margin: 0; }
+.nt-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); }
+.nt-item { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 0.9rem; padding: 1.15rem 0.25rem 1.15rem 1.1rem; border-bottom: 1px solid var(--hair); }
+.nt-item[data-unread="true"]::before { content: ""; position: absolute; left: 0; top: 1.65rem; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--olive-deep); }
+.nt-face { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; object-fit: cover; background: var(--olive-deep); color: var(--paper); font-family: var(--display); font-size: 0.95rem; }
+.nt-text { margin: 0; line-height: 1.5; color: var(--ink); }
+.nt-text a { color: var(--ink); font-weight: 500; }
+.nt-text a:hover { color: var(--olive-deep); }
+.nt-quote { margin: 0.45rem 0 0; padding-left: 0.8rem; border-left: 2px solid var(--hair); font-family: var(--display); font-size: 1rem; line-height: 1.5; color: var(--ink-soft); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.nt-when { display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--ink-soft); }
+

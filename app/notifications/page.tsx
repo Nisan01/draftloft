@@ -1,17 +1,15 @@
-import { notifications } from "@/lib/utils/mock-data";
+import type { Metadata } from "next";
+import { NotificationsView } from "@/components/writers/notifications-view";
+import { requireUserId } from "@/lib/auth/current-user";
+import { getNotifications, markRead } from "@/lib/db/queries/engagement";
 
-export default function NotificationsPage() {
-  return (
-    <main className="mx-auto max-w-3xl px-6 py-12 md:px-10">
-      <h1 className="text-4xl font-semibold">Notifications</h1>
-      <div className="mt-8 grid gap-3">
-        {notifications.map((notification) => (
-          <article className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-4" key={notification.id}>
-            <h2 className="font-semibold">{notification.title}</h2>
-            <p className="mt-1 text-[var(--muted)]">{notification.body}</p>
-          </article>
-        ))}
-      </div>
-    </main>
-  );
+export const metadata: Metadata = { title: "Notifications · Draftloft" };
+export const dynamic = "force-dynamic";
+
+export default async function NotificationsPage() {
+  const userId = await requireUserId("/notifications");
+  const items = await getNotifications(userId);
+  // Opening the page reads them; the list still shows which ones were new this time.
+  if (items.some((n) => n.unread)) await markRead(userId);
+  return <NotificationsView items={items} />;
 }

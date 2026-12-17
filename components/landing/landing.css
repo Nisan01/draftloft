@@ -918,3 +918,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* small dot on Account in the header when something new is waiting */
+.nav__dot { display: inline-block; width: 0.4rem; height: 0.4rem; margin-left: 0.3rem; border-radius: 50%; background: var(--olive-deep, #5a6840); vertical-align: 0.45em; }

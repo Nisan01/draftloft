@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowIcon } from "./arrow-icon";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type SiteHeaderProps = {
   /** The landing page toggles `is-scrolled` on this once the hero is left. */
@@ -38,6 +39,23 @@ function Brand() {
  */
 export function SiteHeader({ headerRef }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
+  // A quiet dot on Account when notifications are waiting (always 0 for visitors).
+  const [unread, setUnread] = useState(0);
+  const path = usePathname();
+  useEffect(() => {
+    let live = true;
+    fetch("/api/notifications/unread", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ n: number }>) : { n: 0 }))
+      .then(({ n }) => live && setUnread(n))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [path]);
+  const dot = (href: string) =>
+    href === "/account" && unread > 0 ? (
+      <span className="nav__dot" role="img" aria-label={`${unread} new ${unread === 1 ? "notification" : "notifications"}`} />
+    ) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -63,7 +81,10 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
             <ul>
               {links.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href}>{label}</Link>
+                  <Link href={href}>
+                    {label}
+                    {dot(href)}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -98,6 +119,7 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
                   <Link href={href} onClick={() => setOpen(false)}>
                     <span className="menu-sheet__n">0{i + 1}</span>
                     {label}
+                    {dot(href)}
                   </Link>
                 </li>
               ))}

@@ -8,6 +8,7 @@ import { isStoredUrl } from "@/lib/storage/s3";
 import { estimateReadTime } from "@/lib/utils/reading-time";
 import { toSlug } from "@/lib/utils/slug";
 import { blocksToPlainText, tiptapToBlocks } from "@/lib/utils/tiptap-blocks";
+import { notifyFollowersOfStory } from "@/lib/db/queries/engagement";
 
 export type PublishInput = {
   title: string;
@@ -58,7 +59,7 @@ async function publish(input: PublishInput): Promise<PublishResult> {
   const firstParagraph = blocks.find((b) => b.type === "p");
   const excerpt = (input.subtitle.trim() || (firstParagraph && "text" in firstParagraph ? firstParagraph.text : "")).slice(0, 220);
 
-  await db.insert(articles).values({
+  const [created] = await db.insert(articles).values({
     authorId,
     roomId: room.id,
     slug,
@@ -72,10 +73,13 @@ async function publish(input: PublishInput): Promise<PublishResult> {
     readTime: estimateReadTime(plainText),
     wordCount: plainText.split(/\s+/).filter(Boolean).length,
     publishedAt: new Date(),
-  });
+  }).returning({ id: articles.id });
 
   // First publication upgrades a reader to writer.
   await db.update(users).set({ role: "writer" }).where(and(eq(users.id, authorId), eq(users.role, "reader")));
+
+  // Followers of this writer hear about the new story.
+  await notifyFollowersOfStory(authorId, created.id);
 
   updateTag("stories"); // the writer sees their story on Explore and its Room right away
   return { ok: true, slug };

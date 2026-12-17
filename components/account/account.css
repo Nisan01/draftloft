@@ -191,3 +191,4 @@
   .ac-history__when { grid-column: 1 / -1; }
   .ac-swatches { grid-template-columns: repeat(2, 1fr); }
 }
+.ac-badge { min-width: 1.2rem; padding: 0 0.35rem; border-radius: 999px; background: var(--olive-deep); color: var(--paper); font-size: 0.72rem; line-height: 1.2rem; text-align: center; }

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * /login before the page renders; the pages and server actions still check the real session.
  */
 export const config = {
-  matcher: ["/write/:path*", "/account/:path*", "/dashboard/:path*", "/editor/:path*", "/admin/:path*"],
+  matcher: ["/write/:path*", "/account/:path*", "/dashboard/:path*", "/editor/:path*", "/admin/:path*", "/notifications"],
 };
 
 const SESSION_COOKIES = ["authjs.session-token", "__Secure-authjs.session-token"];

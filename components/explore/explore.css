@@ -172,3 +172,10 @@
   .p-h3 .p-body .ex-taste, .p-h3 .p-body blockquote { -webkit-line-clamp: 2; }
   .p-h3 .ex-meta span:first-child { display: none; }
 }
+
+/* ---------- Follow pill (reader byline, writer profiles) ---------- */
+.follow-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 6.4rem; padding: 0.45rem 1rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-size: 0.84rem; cursor: pointer; transition: background-color 200ms, border-color 200ms, color 200ms; }
+.follow-btn:hover { background: var(--olive-deep); border-color: var(--olive-deep); }
+.follow-btn[aria-pressed="true"] { background: transparent; border-color: var(--hair); color: var(--ink); }
+.follow-btn[aria-pressed="true"]:hover { border-color: var(--ink); }
+.follow-btn:focus-visible { outline: 2px solid var(--olive-deep); outline-offset: 2px; }

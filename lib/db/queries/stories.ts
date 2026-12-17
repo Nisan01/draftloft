@@ -80,7 +80,7 @@ export const getArticleForReader = cached(async (slug: string): Promise<{ articl
   const roomOf = db.select({ id: articles.roomId }).from(articles).where(eq(articles.slug, slug));
   const [[r], moreRows] = await Promise.all([
     db
-      .select({ ...storyColumns, content: articles.content, publishedAt: articles.publishedAt, roomCover: rooms.coverImage })
+      .select({ ...storyColumns, content: articles.content, publishedAt: articles.publishedAt, roomCover: rooms.coverImage, authorUsername: users.username, authorImage: users.image })
       .from(articles)
       .innerJoin(users, eq(articles.authorId, users.id))
       .leftJoin(rooms, eq(articles.roomId, rooms.id))
@@ -94,5 +94,8 @@ export const getArticleForReader = cached(async (slug: string): Promise<{ articl
   if (!r) return null;
   const blocks: Block[] = r.content?.blocks ?? [];
   const date = new Date(r.publishedAt ?? Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  return { article: { ...toStory(r), image: r.image ?? r.roomCover ?? "", published: date, blocks }, more: moreRows.map(toStory) };
+  return {
+    article: { ...toStory(r), image: r.image ?? r.roomCover ?? "", published: date, blocks, authorUsername: r.authorUsername, authorImage: r.authorImage },
+    more: moreRows.map(toStory),
+  };
 }, "article");

@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { articles, bookmarks, highlights, readingPreferences, readingProgress, rooms, userRooms, users } from "@/utils/db/schema/schema";
 import type { Room, Story } from "@/components/explore/content";
 import { storyColumns, toStory } from "./stories";
+import { countUnread } from "./engagement";
 
 const withStory = () => getDb().select(storyColumns);
 
@@ -16,7 +17,7 @@ export async function getAccountData(userId: string) {
   const db = getDb();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-  const [[profile], saved, hls, reading, history, [monthCount], myRooms, [prefs], writing] = await Promise.all([
+  const [[profile], saved, hls, reading, history, [monthCount], myRooms, [prefs], writing, unread] = await Promise.all([
     // Profile
     db.select({ name: users.name, username: users.username, bio: users.bio, image: users.image, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)).limit(1),
     // Saved stories, newest first
@@ -67,6 +68,7 @@ export async function getAccountData(userId: string) {
       .where(eq(articles.authorId, userId))
       .orderBy(desc(articles.updatedAt))
       .limit(6),
+    countUnread(userId),
   ]);
 
   return {
@@ -85,5 +87,6 @@ export async function getAccountData(userId: string) {
     myRooms: myRooms.map((r) => r.name as Room),
     prefs: prefs?.prefs ?? null,
     writing: writing.map((w) => ({ ...w, publishedAt: w.publishedAt?.toISOString() ?? null })),
+    unread,
   };
 }

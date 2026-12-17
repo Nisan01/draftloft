@@ -12,6 +12,9 @@ import type { PaletteName } from "@/types/theme";
 import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
 import type { Article, Block } from "./article-data";
 import { importLocalData, loadReaderState, saveHighlights, savePreferences, saveProgress, setBookmark } from "@/app/actions/reader";
+import type { CommentView, Engagement } from "@/lib/db/queries/engagement";
+import { FollowButton } from "@/components/writers/follow-button";
+import { Face, Reactions, Responses, type ReactionState, type Viewer } from "./engagement";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_PREFS,
@@ -46,6 +49,7 @@ const I = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   copy: <path d="M9 9h10v10H9zM5 15V5h10" />,
   trash: <path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" />,
+  talk: <path d="M5 5.5h14v10H10l-4 3.5v-3.5H5z" />,
 };
 function Icon({ name, filled = false }: { name: keyof typeof I; filled?: boolean }) {
   return (
@@ -120,6 +124,27 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   const [signedIn, setSignedIn] = useState(false);
   const router = useRouter();
   const toLogin = useCallback(() => router.push(`/login?callbackUrl=${encodeURIComponent(`/articles/${article.slug}`)}`), [router, article.slug]);
+
+  /* Phase 3: responses, reactions and following the writer (visitors see them too) */
+  const [eng, setEng] = useState<null | { viewer: Viewer; authorId: string; following: boolean }>(null);
+  const [reacts, setReacts] = useState<ReactionState | null>(null);
+  const [comments, setComments] = useState<CommentView[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/engagement/${encodeURIComponent(article.slug)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<Engagement>) : null))
+      .then((e) => {
+        if (!live || !e) return;
+        setEng({ viewer: e.viewer, authorId: e.authorId, following: e.following });
+        setReacts(e.reactions);
+        setComments(e.comments);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [article.slug]);
+  const responseCount = comments.filter((c) => !c.removed).length;
 
   /* load: look + layout from this browser first (instant), then the user's data from the database */
   useEffect(() => {
@@ -397,6 +422,10 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
               <Icon name="marker" />
               {hls.length > 0 && <span className="rd-count">{hls.length}</span>}
             </button>
+            <a className="rd-tool" href="#responses" aria-label={`Responses${responseCount ? ` (${responseCount})` : ""}`}>
+              <Icon name="talk" />
+              {responseCount > 0 && <span className="rd-count">{responseCount}</span>}
+            </a>
             <button type="button" className="rd-tool" aria-pressed={saved} onClick={toggleSaved} aria-label={saved ? "Remove bookmark" : "Bookmark this story"}>
               <Icon name="bookmark" filled={saved} />
             </button>
@@ -431,18 +460,23 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
             <h1>{article.title}</h1>
             <p className="rd-dek">{article.taste}</p>
             <p className="rd-byline">
-              <span className="rd-avatar" aria-hidden="true">
-                {article.author
-                  .split(" ")
-                  .map((w) => w[0])
-                  .join("")}
-              </span>
+              {article.authorImage ? (
+                <Face name={article.author} image={article.authorImage} />
+              ) : (
+                <span className="rd-avatar" aria-hidden="true">
+                  {article.author
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")}
+                </span>
+              )}
               <span>
-                <strong>{article.author}</strong>
+                <strong>{article.authorUsername ? <Link href={`/writers/${article.authorUsername}`}>{article.author}</Link> : article.author}</strong>
                 <span className="rd-meta">
                   {article.published} · {article.minutes} min read
                 </span>
               </span>
+              {eng && eng.viewer?.id !== eng.authorId && <FollowButton key={String(eng.following)} className="rd-follow" writerId={eng.authorId} initial={eng.following} />}
             </p>
           </header>
 
@@ -461,6 +495,7 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
             <span className="rd-fin" aria-hidden="true">
               ❦
             </span>
+            {reacts && <Reactions slug={article.slug} state={reacts} setState={setReacts} signedIn={!!eng?.viewer} onSignIn={toLogin} say={say} />}
             <div className="rd-end__actions">
               <button type="button" className="ac-btn ac-btn--solid" onClick={toggleSaved} aria-pressed={saved}>
                 <Icon name="bookmark" filled={saved} />
@@ -471,6 +506,19 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
               </Link>
             </div>
           </footer>
+
+          <div inert={focus} className="rd-resp-wrap">
+            <Responses
+              slug={article.slug}
+              comments={comments}
+              setComments={setComments}
+              viewer={eng?.viewer ?? null}
+              storyAuthorId={eng?.authorId ?? ""}
+              onSignIn={toLogin}
+              say={say}
+              loaded={!!eng}
+            />
+          </div>
         </article>
 
         {more.length > 0 && (

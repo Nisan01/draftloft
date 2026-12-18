@@ -134,7 +134,9 @@
 }
 /* ---------- Scene 02: read your way ---------- */
 
-.feature {
+/* scoped to the landing scenes: Explore has its own .feature (the framed print), and this stylesheet stays
+   loaded after moving from the landing page, which squeezed that section to 30rem */
+.scene .feature {
   margin-top: 1.4rem;
   max-width: 30rem;
 }

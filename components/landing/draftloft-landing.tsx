@@ -40,7 +40,8 @@ export function DraftloftLanding() {
 
       const navTrigger = ScrollTrigger.create({
         start: 40,
-        end: "max",
+        // past the very bottom, so the header stays solid over the footer instead of turning see-through at the end
+        end: () => ScrollTrigger.maxScroll(window) + 100,
         onToggle: (self) => headerRef.current?.classList.toggle("is-scrolled", self.isActive),
       });
 

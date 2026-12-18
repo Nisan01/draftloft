@@ -7,10 +7,24 @@
  */
 import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
-import { READING_FONTS, READING_TEXTURES, type ReadingFont, type ReadingTexture } from "@/lib/theme/reading-fonts";
+import { READING_FONTS, READING_GRAIN, READING_TEXTURES, type ReadingFont, type ReadingGrain, type ReadingTexture } from "@/lib/theme/reading-fonts";
 
-export type ReadingPrefs = { palette: PaletteName; size: "s" | "m" | "l"; font: ReadingFont; texture: ReadingTexture };
-export const DEFAULT_PREFS: ReadingPrefs = { palette: "amber", size: "m", font: "literata", texture: "paper" };
+export type ReadingPrefs = { palette: PaletteName; size: "s" | "m" | "l"; font: ReadingFont; texture: ReadingTexture; grain: ReadingGrain };
+export const DEFAULT_PREFS: ReadingPrefs = { palette: "amber", size: "m", font: "literata", texture: "paper", grain: "off" };
+
+/** Saved settings (this browser or the account) laid over `base`, keeping only values that still exist:
+    a texture that was removed, such as Parchment, falls back to the base one. */
+export function cleanPrefs(stored: Partial<Record<keyof ReadingPrefs, unknown>> | null | undefined, base: ReadingPrefs = DEFAULT_PREFS): ReadingPrefs {
+  const s = stored ?? {};
+  return {
+    ...base,
+    ...(typeof s.size === "string" && ["s", "m", "l"].includes(s.size) ? { size: s.size as ReadingPrefs["size"] } : {}),
+    ...(READING_FONTS.some((f) => f.id === s.font) ? { font: s.font as ReadingFont } : {}),
+    ...(READING_TEXTURES.some((t) => t.id === s.texture) ? { texture: s.texture as ReadingTexture } : {}),
+    ...(READING_GRAIN.some((g) => g.id === s.grain) ? { grain: s.grain as ReadingGrain } : {}),
+    ...(typeof s.palette === "string" && s.palette in palettes ? { palette: s.palette as PaletteName } : {}),
+  };
+}
 
 export type Layout = {
   align: "left" | "justify";
@@ -50,13 +64,7 @@ export function loadPrefs(): ReadingPrefs {
   try {
     palette = localStorage.getItem("draftloft-palette");
   } catch {}
-  return {
-    ...DEFAULT_PREFS,
-    ...(stored.size && ["s", "m", "l"].includes(stored.size) ? { size: stored.size } : {}),
-    ...(READING_FONTS.some((f) => f.id === stored.font) ? { font: stored.font } : {}),
-    ...(READING_TEXTURES.some((t) => t.id === stored.texture) ? { texture: stored.texture } : {}),
-    ...(palette && palette in palettes ? { palette: palette as PaletteName } : {}),
-  };
+  return cleanPrefs({ ...stored, ...(palette ? { palette } : {}) });
 }
 export function savePrefs(p: ReadingPrefs) {
   write("draftloft-reading", p);

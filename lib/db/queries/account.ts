@@ -2,9 +2,9 @@
  * Phase 2: everything the Account page shows for one user, fetched in parallel (one round trip
  * of waiting). Not cached: it changes every time the user reads or saves something.
  */
-import { and, count, desc, eq, gt, gte, lt } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { articles, bookmarks, highlights, readingPreferences, readingProgress, rooms, userRooms, users } from "@/utils/db/schema/schema";
+import { articles, bookmarks, comments, follows, highlights, reactions, readingPreferences, readingProgress, rooms, userRooms, users } from "@/utils/db/schema/schema";
 import type { Room, Story } from "@/components/explore/content";
 import { storyColumns, toStory } from "./stories";
 import { countUnread } from "./engagement";
@@ -17,7 +17,7 @@ export async function getAccountData(userId: string) {
   const db = getDb();
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
-  const [[profile], saved, hls, reading, history, [monthCount], myRooms, [prefs], writing, unread] = await Promise.all([
+  const [[profile], saved, hls, reading, history, [monthCount], myRooms, [prefs], writing, unread, [followers]] = await Promise.all([
     // Profile
     db.select({ name: users.name, username: users.username, bio: users.bio, image: users.image, role: users.role, createdAt: users.createdAt }).from(users).where(eq(users.id, userId)).limit(1),
     // Saved stories, newest first
@@ -61,14 +61,29 @@ export async function getAccountData(userId: string) {
     db.select({ n: count() }).from(readingProgress).where(and(eq(readingProgress.userId, userId), gte(readingProgress.updatedAt, monthStart))),
     db.select({ name: rooms.name }).from(userRooms).innerJoin(rooms, eq(rooms.id, userRooms.roomId)).where(eq(userRooms.userId, userId)).orderBy(rooms.sortOrder),
     db.select({ prefs: readingPreferences.prefs }).from(readingPreferences).where(eq(readingPreferences.userId, userId)).limit(1),
-    // My writing
+    // My writing: every story with how readers took it
     db
-      .select({ slug: articles.slug, title: articles.title, status: articles.status, publishedAt: articles.publishedAt, readTime: articles.readTime })
+      .select({
+        slug: articles.slug,
+        title: articles.title,
+        status: articles.status,
+        image: articles.coverImage,
+        room: rooms.name,
+        publishedAt: articles.publishedAt,
+        updatedAt: articles.updatedAt,
+        readTime: articles.readTime,
+        reads: sql<number>`(select count(*)::int from ${readingProgress} where ${readingProgress.articleId} = ${articles.id})`,
+        reactions: sql<number>`(select count(*)::int from ${reactions} where ${reactions.articleId} = ${articles.id})`,
+        responses: sql<number>`(select count(*)::int from ${comments} where ${comments.articleId} = ${articles.id} and ${comments.deletedAt} is null)`,
+        saves: sql<number>`(select count(*)::int from ${bookmarks} where ${bookmarks.articleId} = ${articles.id})`,
+      })
       .from(articles)
+      .leftJoin(rooms, eq(rooms.id, articles.roomId))
       .where(eq(articles.authorId, userId))
       .orderBy(desc(articles.updatedAt))
-      .limit(6),
+      .limit(60),
     countUnread(userId),
+    db.select({ n: count() }).from(follows).where(eq(follows.writerId, userId)),
   ]);
 
   return {
@@ -87,7 +102,8 @@ export async function getAccountData(userId: string) {
     historyThisMonth: monthCount?.n ?? 0,
     myRooms: myRooms.map((r) => r.name as Room),
     prefs: prefs?.prefs ?? null,
-    writing: writing.map((w) => ({ ...w, publishedAt: w.publishedAt?.toISOString() ?? null })),
+    writing: writing.map((w) => ({ ...w, room: (w.room ?? "Lifestyle") as Room, publishedAt: w.publishedAt?.toISOString() ?? null, updatedAt: w.updatedAt.toISOString() })),
+    followers: followers?.n ?? 0,
     unread,
   };
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type NodeViewProps } from "@tiptap/react";
 import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
@@ -12,7 +12,8 @@ import TextAlign from "@tiptap/extension-text-align";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
 import type { EditorView } from "@tiptap/pm/view";
 import { SiteHeader } from "@/components/site/header";
-import { publishArticle } from "@/app/actions/articles";
+import { deleteArticle, publishArticle, updateArticle } from "@/app/actions/articles";
+import type { EditableStory } from "@/lib/db/queries/stories";
 import { isInlineImage, uploadImage, uploadInlineImages } from "@/lib/uploads/image-upload";
 import { ROOMS, roomColor, type Room } from "@/components/explore/content";
 import { palettes } from "@/lib/theme/palettes";
@@ -47,6 +48,34 @@ const imageFiles = (list?: FileList | null) => Array.from(list ?? []).filter((f)
 /* ------------------------------------------------------------------ image node with a layout */
 
 type ImgLayout = "column" | "wide" | "left" | "right";
+type ImgSize = "s" | "m" | "l";
+/* An image with no size chosen keeps the size it always had: full column, or about half when text wraps. */
+const sizeOf = (size: unknown, layout: unknown): ImgSize => (size === "s" || size === "m" || size === "l" ? size : layout === "left" || layout === "right" ? "m" : "l");
+
+/* The image in the story, with its caption typed straight underneath. The caption is kept in `alt`,
+   so it also describes the picture to screen readers, and older stories' captions carry over. */
+function ImageView({ node, updateAttributes, selected, editor }: NodeViewProps) {
+  const { src, alt, layout, size } = node.attrs as { src: string; alt: string | null; layout: ImgLayout; size: ImgSize | null };
+  return (
+    <NodeViewWrapper as="figure" className={`wr-fig${selected ? " is-selected" : ""}`} data-layout={layout} data-size={sizeOf(size, layout)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- uploaded story image */}
+      <img src={src} alt={alt ?? ""} data-drag-handle draggable={false} />
+      <input
+        className="wr-caption"
+        placeholder="Add a caption (optional)"
+        aria-label="Image caption"
+        maxLength={200}
+        value={alt ?? ""}
+        onChange={(e) => updateAttributes({ alt: e.target.value })}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault(); // Enter leaves the caption and carries on writing below the image
+          editor.chain().focus().setNodeSelection(editor.state.doc.resolve(editor.view.posAtDOM(e.currentTarget, 0)).before()).createParagraphNear().run();
+        }}
+      />
+    </NodeViewWrapper>
+  );
+}
 
 const StoryImage = Image.extend({
   draggable: true,
@@ -58,7 +87,15 @@ const StoryImage = Image.extend({
         parseHTML: (el: HTMLElement) => el.getAttribute("data-layout") ?? "column",
         renderHTML: (a: { layout: string }) => ({ "data-layout": a.layout }),
       },
+      size: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-size"),
+        renderHTML: (a: { size: string | null }) => (a.size ? { "data-size": a.size } : {}),
+      },
     };
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ImageView);
   },
 }).configure({ allowBase64: true });
 
@@ -176,14 +213,34 @@ function TextMenu({ editor }: { editor: Editor }) {
 }
 
 function ImageMenu({ editor }: { editor: Editor }) {
-  const layout = useEditorState({ editor, selector: ({ editor: e }) => (e.getAttributes("image").layout as ImgLayout) ?? "column" });
+  const { layout, size } = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      const a = e.getAttributes("image");
+      return { layout: (a.layout as ImgLayout) ?? "column", size: sizeOf(a.size, a.layout) };
+    },
+  });
   const set = (l: ImgLayout) => editor.chain().focus().updateAttributes("image", { layout: l }).run();
+  const resize = (z: ImgSize) => editor.chain().focus().updateAttributes("image", { size: z }).run();
   return (
     <BubbleMenu editor={editor} className="wr-menu" options={{ placement: "top", offset: 10 }} shouldShow={({ editor: e }) => e.isActive("image") && e.isEditable}>
       <Btn on={layout === "column"} label="In column" icon="col" onClick={() => set("column")} />
       <Btn on={layout === "wide"} label="Wide" icon="wide" onClick={() => set("wide")} />
       <Btn on={layout === "left"} label="Text wraps on the right" icon="wl" onClick={() => set("left")} />
       <Btn on={layout === "right"} label="Text wraps on the left" icon="wr" onClick={() => set("right")} />
+      {layout !== "wide" && (
+        <>
+          <span className="wr-sep" />
+          {(["s", "m", "l"] as const).map((z) => (
+            <Btn key={z} on={size === z} label={`${z === "s" ? "Small" : z === "m" ? "Medium" : "Large"} image`} onClick={() => resize(z)}>
+              <span className="wr-size">
+                <span className="wr-size__long">{z === "s" ? "Small" : z === "m" ? "Medium" : "Large"}</span>
+                <span className="wr-size__short" aria-hidden="true">{z.toUpperCase()}</span>
+              </span>
+            </Btn>
+          ))}
+        </>
+      )}
       <span className="wr-sep" />
       <Btn label="Remove image" icon="trash" onClick={() => editor.chain().focus().deleteSelection().run()} />
     </BubbleMenu>
@@ -212,7 +269,7 @@ function InsertMenu({ editor, onImage }: { editor: Editor; onImage: () => void }
 
 /* ------------------------------------------------------------------ page */
 
-export function WriterPage() {
+export function WriterPage({ editing }: { editing?: EditableStory } = {}) {
   const root = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
@@ -228,6 +285,7 @@ export function WriterPage() {
   const [dragCover, setDragCover] = useState(false);
   const [toast, setToast] = useState("");
   const [publishing, setPublishing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const router = useRouter();
 
   const say = useCallback((msg: string) => {
@@ -236,17 +294,19 @@ export function WriterPage() {
   }, []);
 
   /* insert dropped / pasted / picked images into the story */
-  const [uploading, setUploading] = useState(0);
+  // uploads in progress, per kind: the cover shows its own spinner, story images a floating one
+  const [ups, setUps] = useState({ cover: 0, body: 0 });
+  const uploading = ups.cover + ups.body;
   const upload = useCallback(
     async (file: Blob, kind: "cover" | "body") => {
-      setUploading((n) => n + 1);
+      setUps((u) => ({ ...u, [kind]: u[kind] + 1 }));
       try {
         return await uploadImage(file, kind);
       } catch (e) {
         say((e as Error)?.message || "The image could not be added.");
         return null;
       } finally {
-        setUploading((n) => n - 1);
+        setUps((u) => ({ ...u, [kind]: u[kind] - 1 }));
       }
     },
     [say],
@@ -298,18 +358,26 @@ export function WriterPage() {
 
   /* load the saved draft + reading look after hydration */
   useEffect(() => {
-    const d = loadDraft();
+    // Editing one of your stories starts from the saved story; a new story continues the draft on this device.
+    const d: Draft = editing ? { title: editing.title, dek: editing.subtitle, room: editing.room, cover: editing.cover, body: editing.doc, updated: 0 } : loadDraft();
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage is only readable after hydration */
     setPrefs(loadPrefs());
     setDraft(d);
     setLoaded(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [editing]);
   useEffect(() => {
-    if (editor && loaded && draft.body && editor.isEmpty) editor.commands.setContent(draft.body);
+    if (editor && loaded && draft.body && editor.isEmpty) editor.commands.setContent(draft.body, { emitUpdate: false });
     // only once, when both are ready
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, loaded]);
+  // Edits to a saved story live only on this page until "Save changes": warn before leaving with them.
+  useEffect(() => {
+    if (!editing || saved === "idle") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [editing, saved]);
 
   /* autosave, debounced */
   const persist = useCallback((next: Partial<Draft>) => {
@@ -325,7 +393,7 @@ export function WriterPage() {
     };
   }, [editor, persist]);
   useEffect(() => {
-    if (!loaded || saved !== "saving") return;
+    if (!loaded || saved !== "saving" || editing) return;
     const t = window.setTimeout(() => {
       const d = { ...draft, body: editor?.getJSON() ?? draft.body, updated: Date.now() };
       try {
@@ -337,7 +405,7 @@ export function WriterPage() {
       }
     }, 700);
     return () => window.clearTimeout(t);
-  }, [draft, saved, loaded, editor, say]);
+  }, [draft, saved, loaded, editor, say, editing]);
 
   /* title grows with its text */
   useEffect(() => {
@@ -360,7 +428,7 @@ export function WriterPage() {
   }, []);
 
   useEffect(() => {
-    editor?.setEditable(!preview);
+    editor?.setEditable(!preview, false);
   }, [editor, preview]);
 
   const setCover = async (files: File[]) => {
@@ -402,9 +470,12 @@ export function WriterPage() {
       }
       if (isInlineImage(cover)) cover = await uploadImage(await (await fetch(cover)).blob(), "cover");
       if (cover !== draft.cover) persist({ cover });
-      const res = await publishArticle({ title: draft.title, subtitle: draft.dek, room: draft.room, cover, doc });
+      // A plain copy: image nodes drawn by React carry objects the server cannot read.
+      const input = { title: draft.title, subtitle: draft.dek, room: draft.room, cover, doc: JSON.parse(JSON.stringify(doc)) as typeof doc };
+      const res = editing ? await updateArticle(editing.slug, input) : await publishArticle(input);
       if (!res.ok) return say(res.error);
-      localStorage.removeItem(KEY);
+      setSaved("idle");
+      if (!editing) localStorage.removeItem(KEY);
       router.push(`/articles/${res.slug}`);
     } catch (e) {
       say((e as Error)?.message?.startsWith("The image") ? (e as Error).message : "Could not publish right now. Your draft is still saved on this device.");
@@ -412,6 +483,32 @@ export function WriterPage() {
       setPublishing(false);
     }
   };
+
+  /* delete: a new draft is cleared from this device; a saved story is deleted for good */
+  const remove = async () => {
+    if (deleting) return;
+    if (!editing) {
+      if (!window.confirm("Discard this draft? Its text and images will be cleared from this page.")) return;
+      localStorage.removeItem(KEY);
+      editor?.commands.clearContent();
+      setDraft(EMPTY);
+      setSaved("idle");
+      setPreview(false);
+      return say("Draft discarded.");
+    }
+    if (!window.confirm(`Delete "${editing.title}"? Its responses and reactions go with it. This cannot be undone.`)) return;
+    setDeleting(true);
+    const res = await deleteArticle(editing.slug);
+    if (!res.ok) {
+      setDeleting(false);
+      return say(res.error);
+    }
+    setSaved("idle");
+    router.push("/account#writing");
+  };
+
+  const editingDraft = editing?.status === "draft";
+  const action = editing && !editingDraft ? (publishing ? "Saving" : "Save changes") : publishing ? "Publishing" : "Publish";
 
   const css = palettes[prefs.palette].css;
   const family = READING_FONTS.find((f) => f.id === prefs.font)!.family;
@@ -424,8 +521,8 @@ export function WriterPage() {
       <div className="rd-bar tex" data-texture={prefs.texture}>
         <div className="rd-bar__in">
           <span className="wr-status" aria-live="polite">
-            <span className={`wr-dot is-${uploading ? "saving" : saved}`} aria-hidden="true" />
-            {uploading ? "Adding image" : words === 0 && !draft.cover ? "New draft" : saved === "saving" ? "Saving" : saved === "saved" ? "Draft saved" : "Draft"}
+            {uploading ? <span className="wr-spin wr-spin--s" aria-hidden="true" /> : <span className={`wr-dot is-${saved}`} aria-hidden="true" />}
+            {uploading ? "Adding image" : editing ? (saved === "idle" ? (editingDraft ? "Draft" : "Published") : "Unsaved changes") : words === 0 && !draft.cover ? "New draft" : saved === "saving" ? "Saving" : saved === "saved" ? "Draft saved" : "Draft"}
           </span>
           <span className="rd-left">
             {words} words · {minutes} min read
@@ -449,8 +546,13 @@ export function WriterPage() {
               <Icon name={preview ? "pen" : "eye"} />
               <span>{preview ? "Edit" : "Preview"}</span>
             </button>
+            {(editing || words > 0 || draft.title || draft.dek || draft.cover) && (
+              <button type="button" className="rd-tool wr-delete" aria-label={editing ? "Delete story" : "Discard draft"} title={editing ? "Delete story" : "Discard draft"} onClick={() => void remove()} aria-busy={deleting}>
+                <Icon name="trash" />
+              </button>
+            )}
             <button type="button" className="wr-publish" onClick={() => void publish()} aria-disabled={!ready || publishing} aria-busy={publishing}>
-              {publishing ? "Publishing" : "Publish"}
+              {action}
             </button>
           </div>
         </div>
@@ -491,7 +593,13 @@ export function WriterPage() {
             <figure className="rd-cover wr-cover">
               {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
               <img src={draft.cover} alt="" />
-              {!preview && (
+              {ups.cover > 0 && (
+                <div className="wr-uploading" role="status">
+                  <span className="wr-spin" aria-hidden="true" />
+                  Uploading cover
+                </div>
+              )}
+              {!preview && ups.cover === 0 && (
                 <div className="wr-cover__actions">
                   <button type="button" className="ac-btn" onClick={() => coverInput.current?.click()}>
                     Replace
@@ -516,9 +624,19 @@ export function WriterPage() {
                   void setCover(imageFiles(e.dataTransfer.files));
                 }}
               >
-                <Icon name="image" />
-                <strong>Add a cover image</strong>
-                <span>Drag a photo here, or click to choose one</span>
+                {ups.cover > 0 ? (
+                  <>
+                    <span className="wr-spin" aria-hidden="true" />
+                    <strong role="status">Uploading cover</strong>
+                    <span>This takes a moment for large photos</span>
+                  </>
+                ) : (
+                  <>
+                    <Icon name="image" />
+                    <strong>Add a cover image</strong>
+                    <span>Drag a photo here, or click to choose one</span>
+                  </>
+                )}
               </button>
             )
           )}
@@ -535,6 +653,12 @@ export function WriterPage() {
               if (editor && files.length) void insertImages(editor.view, files);
             }}
           />
+          {ups.body > 0 && (
+            <div className="wr-uploading wr-uploading--float" role="status">
+              <span className="wr-spin" aria-hidden="true" />
+              {ups.body > 1 ? `Uploading ${ups.body} images` : "Uploading image"}
+            </div>
+          )}
 
           {/* story */}
           <div className="rd-body wr-body">

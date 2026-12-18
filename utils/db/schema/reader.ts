@@ -50,7 +50,7 @@ export const readingProgress = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.articleId] }), index("progress_user_idx").on(t.userId, t.updatedAt)],
 );
 
-export type StoredPrefs = { palette: string; size: string; font: string; texture: string };
+export type StoredPrefs = { palette: string; size: string; font: string; texture: string; grain?: string };
 export type StoredLayout = { align: string; width: string; leading: string; images: string };
 
 /** One row per user: their reading look (colour, size, typeface, texture) and page layout. */

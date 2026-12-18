@@ -124,10 +124,10 @@ Draft Loft is a Next.js app backed by a Neon Postgres database. Stories, Rooms, 
 | Media | Done: images are compressed in the browser (WebP, about 250 to 450 KB) and uploaded straight to S3-compatible object storage; stories keep only the image links |
 | Engagement | Done: responses with replies, five reactions, following writers, writer profiles, notifications |
 | Admin panel | Done: overview numbers, moderation of reported responses, user roles, featuring and unpublishing stories |
-| Writer dashboard | Route structure only |
+| Writer tools | Done: My writing on Account lists your stories with reads, reactions, responses and saves, with Edit and Delete |
 | CI/CD | GitHub Actions: type check, lint and build on every push and pull request; deploys to Vercel from `main` |
 
-Screens not listed as done (feed, search, tags, writers index, dashboard) still use sample data or placeholder actions.
+Screens not listed as done (feed, search, tags, writers index) still use sample data or placeholder actions.
 
 ### Update: 7 December 2026
 
@@ -398,10 +398,10 @@ Draft Loft is being built in phases.
 **Administration (done)**
 - Moderation of reported responses, user roles, featured and unpublished stories.
 
-**Next: writer dashboard**
-- Edit and unpublish your own stories, drafts on your account, per-story numbers.
+**Writer tools (done)**
+- Edit and delete your own stories, drafts on your account, per-story numbers (Account, My writing).
 
-**Then: the remaining sample-data screens**
+**Next: the remaining sample-data screens**
 - Feed, search, tags and the writers index.
 
 ---

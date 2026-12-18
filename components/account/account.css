@@ -111,18 +111,30 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     repeating-linear-gradient(90deg, rgba(90, 70, 40, 0.035) 0 1px, transparent 1px 7px);
 }
-.tex[data-texture="parchment"]::before {
+/* Newsprint: cool grey stock with a fine halftone and soft speckle */
+.tex[data-texture="newsprint"]::before {
   background:
-    radial-gradient(ellipse at 20% 30%, rgba(196, 150, 80, 0.22), transparent 45%),
-    radial-gradient(ellipse at 80% 70%, rgba(180, 130, 60, 0.2), transparent 50%),
-    radial-gradient(ellipse at 60% 20%, rgba(210, 175, 110, 0.18), transparent 40%),
-    radial-gradient(ellipse at center, transparent 50%, rgba(120, 80, 30, 0.25) 100%);
+    radial-gradient(circle, rgba(60, 60, 60, 0.07) 0.6px, transparent 0.9px) 0 0 / 4px 4px,
+    linear-gradient(rgba(170, 170, 160, 0.16), rgba(170, 170, 160, 0.16));
   mix-blend-mode: multiply;
 }
-.tex[data-texture="parchment"]::after {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .36 0 0 0 0 .18 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+.tex[data-texture="newsprint"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .25 0 0 0 0 .25 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Kraft: warm brown wrapping paper with long fibres */
+.tex[data-texture="kraft"]::before {
+  background: linear-gradient(rgba(190, 140, 80, 0.26), rgba(190, 140, 80, 0.26)), radial-gradient(ellipse at center, transparent 55%, rgba(110, 70, 30, 0.18) 100%);
   mix-blend-mode: multiply;
 }
+.tex[data-texture="kraft"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .08' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: multiply; }
+/* Cotton: soft handmade rag paper, cloudy with tiny fibre flecks */
+.tex[data-texture="cotton"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+.tex[data-texture="cotton"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* Grain: film grain laid over any texture (Reading style > Grain: Medium or High) */
+.grain { position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.62' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 .55'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); background-size: 180px 180px; mix-blend-mode: multiply; }
+.grain[data-grain="m"] { opacity: 0.35; }
+.grain[data-grain="h"] { opacity: 0.75; }
 .tex[data-texture="linen"]::before {
   background:
     repeating-linear-gradient(0deg, rgba(90, 80, 60, 0.06) 0 1px, transparent 1px 3px),
@@ -198,4 +210,41 @@
 @media (max-width: 1180px) {
   .ac-profile { grid-template-columns: auto 1fr; }
   .ac-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .ac-profile { grid-template-columns: 1fr; }
+}
+
+/* ---------- my writing: totals, then every story with its numbers, edit and delete ---------- */
+.ac-wstats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+.ac-wstats > div { padding: 0.9rem 1rem; background: var(--card); border: 1px solid rgba(55, 55, 47, 0.12); border-radius: 14px; }
+.ac-wstats dt { font-size: 0.78rem; color: var(--ink-soft); }
+.ac-wstats dd { margin-top: 0.2rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ac-wlist { display: grid; gap: 0.75rem; }
+.ac-wrow { position: relative; display: grid; grid-template-columns: 6.5rem 1fr auto; gap: 1.1rem; align-items: start; padding: 0.9rem; background: var(--card); border: 1px solid rgba(55, 55, 47, 0.12); border-radius: 16px; transition: border-color 200ms, opacity 200ms; }
+.ac-wrow:hover { border-color: rgba(55, 55, 47, 0.35); }
+.ac-wrow[aria-busy="true"] { opacity: 0.5; }
+.explore .ac-wrow img { width: 6.5rem; height: 5rem; border-radius: 10px; object-fit: cover; }
+.ac-wrow__main { display: grid; gap: 0.35rem; min-width: 0; }
+.ac-wrow h3 { font-size: 1.3rem; line-height: 1.15; }
+.ac-wrow h3 a { color: var(--ink); }
+.ac-wrow h3 a:hover { color: var(--olive-deep); }
+.ac-wrow__meta { font-size: 0.82rem; color: var(--ink-soft); }
+.ac-wrow__nums { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ac-wrow__acts { display: flex; gap: 0.35rem; }
+.ac-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--ink-soft); cursor: pointer; transition: background-color 180ms, color 180ms, border-color 180ms; }
+.ac-icon svg { width: 1.1rem; height: 1.1rem; }
+.ac-icon:hover { background: var(--paper); border-color: var(--hair); color: var(--ink); }
+.ac-icon--danger:hover { color: #a3402e; }
+.ac-icon:disabled { cursor: default; opacity: 0.5; }
+.ac-status--archived, .ac-status--scheduled { background: var(--beige); color: var(--ink-soft); }
+.ac-werror { margin-bottom: 1rem; color: #a3402e; font-size: 0.9rem; }
+.ac-wempty { display: grid; gap: 0.9rem; justify-items: start; max-width: 38rem; padding: 2rem; background: var(--card); border: 1px dashed rgba(55, 55, 47, 0.25); border-radius: 18px; color: var(--ink-soft); line-height: 1.55; }
+.ac-wempty__big { font-family: var(--display); font-style: italic; font-size: clamp(1.4rem, 2.4vw, 1.8rem); line-height: 1.2; color: var(--ink); }
+@media (max-width: 900px) { .ac-wstats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .ac-wrow { grid-template-columns: 4.5rem 1fr; }
+  .explore .ac-wrow img { width: 4.5rem; height: 4.5rem; }
+  .ac-wrow__acts { grid-column: 1 / -1; justify-content: flex-end; margin-top: -0.25rem; }
+  .ac-wstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

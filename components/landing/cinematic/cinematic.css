@@ -642,8 +642,15 @@
     align-items: flex-end;
     padding: 5.5rem var(--gutter) 1.5rem;
   }
-  .landing.is-cine .scene--hero {
-    align-items: flex-start;
+  .landing.is-cine .scene--hero,
+  .landing.is-cine .scene--final {
+    align-items: flex-start; /* 05: the card goes up top, the shelf below it meets the footer */
+  }
+  /* the footer rises into the floor strip under the shelf, so the last screen is card, shelf, footer */
+  .landing.is-cine > .foot {
+    position: relative;
+    z-index: 2;
+    margin-top: -8rem;
   }
   .landing.is-cine .scene__col,
   .landing.is-cine .scene--hero .scene__col {
@@ -769,97 +776,6 @@
   color: var(--room);
 }
 
-/* Room icons: perched on the photos' top edges, bobbing like they have weight. */
-.gallery__icon {
-  position: absolute;
-  z-index: 3;
-  width: 88px;
-  height: 88px;
-  margin-top: -78px; /* stands on the edge rather than floating above it */
-}
-.gallery__icon--a {
-  left: 30%;
-  top: 8%;
-}
-.gallery__icon--a.is-walker {
-  width: 78px;
-  height: 88px;
-}
-.gallery__icon--b {
-  right: 12%;
-  top: 0;
-}
-.gallery__bob {
-  position: absolute;
-  inset: 0;
-  filter: drop-shadow(0 6px 6px rgba(40, 30, 15, 0.28));
-  animation: icon-bob 1.6s cubic-bezier(0.33, 0, 0.66, 1) infinite;
-  transform-origin: 50% 100%;
-}
-.gallery__icon--b .gallery__bob {
-  animation-delay: -0.8s;
-}
-.gallery__bob svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.gallery__contact {
-  position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: -4px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(20, 15, 5, 0.35);
-  filter: blur(2.5px);
-  animation: icon-contact 1.6s cubic-bezier(0.33, 0, 0.66, 1) infinite;
-}
-.gallery__icon--b .gallery__contact {
-  animation-delay: -0.8s;
-}
-@keyframes icon-bob {
-  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
-  12% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(-16px) scale(0.98, 1.02); }
-  88% { transform: translateY(0) scale(1, 1); }
-}
-@keyframes icon-contact {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.6); opacity: 0.45; }
-}
-/* The hiker walks instead of bouncing: a short step bob and swinging legs. */
-.is-walker .gallery__bob {
-  animation: hike-step 0.5s ease-in-out infinite;
-}
-.is-walker .gallery__contact {
-  animation: none;
-}
-.hike-leg {
-  transform-box: fill-box;
-  transform-origin: 50% 0%;
-  animation: hike-leg 0.5s ease-in-out infinite alternate;
-}
-.hike-leg--back {
-  animation-direction: alternate-reverse;
-}
-@keyframes hike-step {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-@keyframes hike-leg {
-  from { transform: rotate(-16deg); }
-  to { transform: rotate(16deg); }
-}
-.steam {
-  animation: steam 2s ease-in-out infinite;
-}
-@keyframes steam {
-  0%, 100% { opacity: 0.2; transform: translateY(2px); }
-  50% { opacity: 0.9; transform: translateY(-2px); }
-}
-
 @media (max-width: 819px) {
   .landing.is-cine .gallery {
     left: 5%;
@@ -870,10 +786,5 @@
   }
   .gallery__tag {
     display: none;
-  }
-  .gallery__icon {
-    width: 46px;
-    height: 46px;
-    margin-top: -40px;
   }
 }

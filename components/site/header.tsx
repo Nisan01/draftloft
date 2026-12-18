@@ -41,12 +41,18 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
   const [open, setOpen] = useState(false);
   // A quiet dot on Account when notifications are waiting (always 0 for visitors).
   const [unread, setUnread] = useState(0);
+  // Signed-in readers get Start writing and My writing in the phone menu too.
+  const [signedIn, setSignedIn] = useState(false);
   const path = usePathname();
   useEffect(() => {
     let live = true;
     fetch("/api/notifications/unread", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ n: number }>) : { n: 0 }))
-      .then(({ n }) => live && setUnread(n))
+      .then((r) => (r.ok ? (r.json() as Promise<{ n: number; signedIn?: boolean }>) : { n: 0, signedIn: false }))
+      .then(({ n, signedIn: s }) => {
+        if (!live) return;
+        setUnread(n);
+        setSignedIn(!!s);
+      })
       .catch(() => {});
     return () => {
       live = false;
@@ -114,16 +120,30 @@ export function SiteHeader({ headerRef }: SiteHeaderProps) {
         <div className="menu-sheet" id="landing-menu" role="dialog" aria-modal="true" aria-label="Menu">
           <nav aria-label="Menu">
             <ul>
-              {links.map(([label, href], i) => (
+              {links.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} onClick={() => setOpen(false)}>
-                    <span className="menu-sheet__n">0{i + 1}</span>
                     {label}
                     {dot(href)}
                   </Link>
                 </li>
               ))}
+              {signedIn && (
+                <li>
+                  <Link href="/account#writing" onClick={() => setOpen(false)}>
+                    My writing
+                  </Link>
+                </li>
+              )}
             </ul>
+            {signedIn && (
+              <Link className="cta cta--accent cta--solid menu-sheet__write" href="/write" onClick={() => setOpen(false)}>
+                <span className="cta__label">Start writing</span>
+                <span className="cta__mark">
+                  <ArrowIcon />
+                </span>
+              </Link>
+            )}
           </nav>
         </div>
       )}

@@ -6,14 +6,15 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { SiteHeader } from "@/components/site/header";
-import { roomColor, type Room, type Story } from "@/components/explore/content";
+import { roomColor, roomPhoto, type Room, type Story } from "@/components/explore/content";
 import { RoomBook } from "@/components/rooms/room-book";
 import { palettes } from "@/lib/theme/palettes";
 import type { PaletteName } from "@/types/theme";
-import { READING_FONTS, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
-import { DEFAULT_PREFS, importLocalOnce, loadPrefs, savePrefs, type ReadingPrefs } from "@/components/reader/store";
+import { READING_FONTS, READING_GRAIN, READING_TEXTURES, readingFontVars } from "@/lib/theme/reading-fonts";
+import { DEFAULT_PREFS, importLocalOnce, loadPrefs, savePrefs, type ReadingPrefs, cleanPrefs } from "@/components/reader/store";
 import { importLocalData, savePreferences, setBookmark } from "@/app/actions/reader";
 import { signOutNow, updateProfile } from "@/app/actions/auth";
+import { deleteArticle } from "@/app/actions/articles";
 import { uploadImage } from "@/lib/uploads/image-upload";
 import type { AccountData } from "@/lib/db/queries/account";
 import "../landing/landing.css";
@@ -83,6 +84,109 @@ function SectionHead({ id, title, children }: { id: string; title: string; child
       </h2>
       {children}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ my writing */
+
+type Writing = AccountData["writing"][number];
+const STATUS: Record<string, string> = { published: "Published", draft: "Draft", scheduled: "Scheduled", archived: "Unpublished" };
+const fmt = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+function MyWriting({ items: initial, followers }: { items: Writing[]; followers: number }) {
+  const [items, setItems] = useState(initial);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const sum = (k: "reads" | "reactions" | "responses") => items.reduce((n, w) => n + w[k], 0);
+  const published = items.filter((w) => w.status === "published").length;
+  const drafts = items.filter((w) => w.status === "draft").length;
+
+  const remove = async (w: Writing) => {
+    if (busy || !window.confirm(`Delete "${w.title}"? Its responses and reactions go with it. This cannot be undone.`)) return;
+    setBusy(w.slug);
+    setError("");
+    const res = await deleteArticle(w.slug);
+    setBusy("");
+    if (!res.ok) return setError(res.error);
+    setItems((all) => all.filter((x) => x.slug !== w.slug));
+  };
+
+  if (!items.length)
+    return (
+      <div className="ac-wempty">
+        <p className="ac-wempty__big">Every writer here started with a blank page.</p>
+        <p>A walk you keep thinking about, a lesson that took years, a small thing you noticed today. Write it down. Your stories, with how many people read them, will live here.</p>
+        <Link className="ac-btn ac-btn--solid" href="/write">
+          Write your first story
+        </Link>
+      </div>
+    );
+
+  return (
+    <>
+      <dl className="ac-wstats">
+        {[
+          ["Published", published],
+          ["Drafts", drafts],
+          ["Reads", sum("reads")],
+          ["Reactions", sum("reactions")],
+          ["Responses", sum("responses")],
+          ["Followers", followers],
+        ].map(([label, n]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{fmt(n as number)}</dd>
+          </div>
+        ))}
+      </dl>
+      {error && (
+        <p className="ac-werror" role="alert">
+          {error}
+        </p>
+      )}
+      <ul className="ac-wlist">
+        {items.map((w) => {
+          const live = w.status === "published";
+          return (
+            <li key={w.slug} className="ac-wrow" aria-busy={busy === w.slug}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- covers come from our bucket or the Room photos */}
+              <img src={w.image ?? roomPhoto(w.room)} alt="" loading="lazy" />
+              <div className="ac-wrow__main">
+                <span className={`ac-status ac-status--${w.status}`}>{STATUS[w.status] ?? w.status}</span>
+                <h3>
+                  <Link href={live ? `/articles/${w.slug}` : `/write?edit=${w.slug}`}>{w.title}</Link>
+                </h3>
+                <p className="ac-wrow__meta">
+                  {w.room} · {w.publishedAt ? `Published ${shortDate(w.publishedAt)}` : `Edited ${shortDate(w.updatedAt)}`} · {w.readTime} min read
+                </p>
+                {live && (
+                  <p className="ac-wrow__nums">
+                    <span>{plural(w.reads, "read")}</span>
+                    <span>{plural(w.reactions, "reaction")}</span>
+                    <span>{plural(w.responses, "response")}</span>
+                    <span>{plural(w.saves, "save")}</span>
+                  </p>
+                )}
+              </div>
+              <div className="ac-wrow__acts">
+                <Link className="ac-icon" href={`/write?edit=${w.slug}`} aria-label={`Edit ${w.title}`} title="Edit">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+                  </svg>
+                </Link>
+                <button type="button" className="ac-icon ac-icon--danger" aria-label={`Delete ${w.title}`} title="Delete" onClick={() => void remove(w)} disabled={!!busy}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -199,7 +303,7 @@ function ReadingMode({ initial }: { initial: Partial<ReadingPrefs> | null }) {
 
   useEffect(() => {
     // database first; this browser's copy if the account has none yet
-    const next = initial ? { ...loadPrefs(), ...initial } : loadPrefs();
+    const next = initial ? cleanPrefs(initial, loadPrefs()) : loadPrefs();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved preferences after hydration
     setPrefs(next);
     savePrefs(next);
@@ -259,6 +363,17 @@ function ReadingMode({ initial }: { initial: Partial<ReadingPrefs> | null }) {
         </fieldset>
 
         <fieldset>
+          <legend>Grain</legend>
+          <div className="ac-seg">
+            {READING_GRAIN.map((g) => (
+              <button key={g.id} type="button" aria-pressed={prefs.grain === g.id} onClick={() => update({ grain: g.id })}>
+                {g.name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
           <legend>Text size</legend>
           <div className="ac-seg">
             {(["s", "m", "l"] as const).map((s) => (
@@ -287,6 +402,7 @@ function ReadingMode({ initial }: { initial: Partial<ReadingPrefs> | null }) {
           }}
           aria-label="Preview of your reading mode"
         >
+          {prefs.grain !== "off" && <span className="grain" data-grain={prefs.grain} aria-hidden="true" />}
           <span className="ac-preview__tag" style={{ color: css["--accent"] }}>
             Travel
           </span>
@@ -567,26 +683,8 @@ export function AccountPage({ data }: { data: AccountData }) {
 
         {/* my writing */}
         <section id="writing" className="ex-sec ac-sec" aria-labelledby="writing-t">
-          <SectionHead id="writing" title="My writing">
-            <div className="ac-head__actions">
-              <Link className="ac-btn" href="/dashboard">
-                Open my writing
-              </Link>
-              <Link className="ac-btn ac-btn--solid" href="/write">
-                Start a new story
-              </Link>
-            </div>
-          </SectionHead>
-          {data.writing.length === 0 && <p className="ex-empty">You have not published a story yet. Your stories will appear here.</p>}
-          <div className="ac-writing">
-            {data.writing.map((w) => (
-              <Link key={w.slug} href={w.status === "published" ? `/articles/${w.slug}` : "/write"} className="ac-wcard" data-reveal>
-                <span className={`ac-status ac-status--${w.status}`}>{w.status === "published" ? "Published" : w.status === "draft" ? "Draft" : w.status[0].toUpperCase() + w.status.slice(1)}</span>
-                <h3>{w.title}</h3>
-                <p>{w.publishedAt ? `Published ${new Date(w.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Not published"} · {w.readTime} min read</p>
-              </Link>
-            ))}
-          </div>
+          <SectionHead id="writing" title="My writing" />
+          <MyWriting items={data.writing} followers={data.followers} />
         </section>
       </main>
 

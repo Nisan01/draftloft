@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CustomEase } from "gsap/CustomEase";
@@ -67,10 +68,34 @@ function ReadMore({ s, label = "Read more" }: { s: Story; label?: string }) {
 /* ---------- toolbar: Room filter + Surprise me (sits inside the page, not a second nav) ---------- */
 
 function Toolbar({ room, setRoom, onShuffle, linkRooms }: { room: Room | "All"; setRoom: (r: Room | "All") => void; onShuffle: () => void; linkRooms?: boolean }) {
+  const router = useRouter();
+  const names = ["All", ...ROOMS.map((r) => r.name)] as const;
   return (
     <div className="ex-toolbar" role="group" aria-label="Filter stories by Room">
+      {/* phones: one dropdown instead of the long row of Room buttons */}
+      <label className="ex-roomsel">
+        <span className="sr-only">Room</span>
+        {room !== "All" && <i style={{ background: roomColor(room) }} aria-hidden="true" />}
+        <select
+          value={room}
+          onChange={(e) => {
+            const r = e.target.value as Room | "All";
+            if (linkRooms) router.push(r === "All" ? "/rooms" : `/rooms/${roomSlug(r)}`);
+            else setRoom(r);
+          }}
+        >
+          {names.map((r) => (
+            <option key={r} value={r}>
+              {r === "All" ? "All Rooms" : r}
+            </option>
+          ))}
+        </select>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </label>
       <div className="ex-chips">
-        {(["All", ...ROOMS.map((r) => r.name)] as const).map((r) =>
+        {names.map((r) =>
           linkRooms ? (
             <Link key={r} className="ex-chip" aria-current={room === r ? "page" : undefined} href={r === "All" ? "/rooms" : `/rooms/${roomSlug(r)}`}>
               {r !== "All" && <i style={{ background: roomColor(r) }} />}
@@ -409,6 +434,8 @@ export function ExplorePage({ room: only, stories, feature: given, board }: { ro
               </>
             )}
           </div>
+          {/* on phones the Room bar and the search stick together under the header */}
+          <div className="ex-stick">
           <Toolbar room={room} setRoom={pick} onShuffle={surprise} linkRooms={!!only} />
           <div className="ex-search">
             <label htmlFor="room-search" className="sr-only">
@@ -434,6 +461,7 @@ export function ExplorePage({ room: only, stories, feature: given, board }: { ro
                 {items.length} {items.length === 1 ? "story" : "stories"}
               </span>
             )}
+          </div>
           </div>
           <div className="ex-grid" aria-live="polite">
             {items.length ? (

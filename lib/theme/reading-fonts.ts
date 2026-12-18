@@ -30,9 +30,19 @@ export const READING_TEXTURES = [
   { id: "paper", name: "Paper" },
   { id: "old-book", name: "Old book" },
   { id: "vintage", name: "Vintage" },
-  { id: "parchment", name: "Parchment" },
+  { id: "newsprint", name: "Newsprint" },
+  { id: "kraft", name: "Kraft" },
+  { id: "cotton", name: "Cotton" },
   { id: "linen", name: "Linen" },
   { id: "ruled", name: "Notebook" },
 ] as const;
 
 export type ReadingTexture = (typeof READING_TEXTURES)[number]["id"];
+
+/** Film grain laid over any texture: off, medium or high. */
+export const READING_GRAIN = [
+  { id: "off", name: "Off" },
+  { id: "m", name: "Medium" },
+  { id: "h", name: "High" },
+] as const;
+export type ReadingGrain = (typeof READING_GRAIN)[number]["id"];

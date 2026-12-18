@@ -676,8 +676,10 @@ export function createWorld(canvas: HTMLCanvasElement, opts: Opts): World {
     k.push(
       { p: 3.0, pos: [narrow ? 0 : -0.7, 1.9, 4.9], look: [narrow ? 0 : -0.55, narrow ? -0.6 : -0.9, NB_POS.z] },
       { p: 3.75, pos: [narrow ? 0.2 : 0, 1.55, 4.3], look: [narrow ? 0.2 : 0.05, narrow ? -0.65 : -1.0, NB_POS.z] },
-      { p: 4.25, pos: [hx + 1.2, 0.45, 8.2], look: [hx + 1.4, ly, 0] },
-      { p: 5.0, pos: [hx + 0.2, 0.55, 9.6], look: [hx + 0.2, ly + 0.05, 0] },
+      { p: 4.25, pos: [hx + 1.2, 0.45, 8.2], look: [hx + 1.4, ly, 0], oy: narrow ? -0.12 : undefined },
+      // Phones: the 05 card sits at the top, so the shelf settles centred (a touch right) in the space below it,
+      // right where the footer arrives.
+      { p: 5.0, pos: narrow ? [-0.12, 0.55, 9.6] : [hx + 0.2, 0.55, 9.6], look: narrow ? [-0.12, ly + 0.05, 0] : [hx + 0.2, ly + 0.05, 0], oy: narrow ? -0.17 : undefined },
     );
     return k;
   };

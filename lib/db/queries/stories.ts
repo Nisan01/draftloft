@@ -13,6 +13,7 @@ import { unstable_cache } from "next/cache";
 import { articles, getDb, rooms, users } from "@/lib/db";
 import type { Room, Story } from "@/components/explore/content";
 import type { Article, Block } from "@/components/reader/article-data";
+import { blocksToTiptap } from "@/lib/utils/tiptap-blocks";
 
 export const storyColumns = {
   slug: articles.slug,
@@ -95,7 +96,7 @@ export const getArticleForReader = cached(async (slug: string): Promise<{ articl
   const roomOf = db.select({ id: articles.roomId }).from(articles).where(eq(articles.slug, slug));
   const [[r], moreRows] = await Promise.all([
     db
-      .select({ ...storyColumns, content: articles.content, publishedAt: articles.publishedAt, roomCover: rooms.coverImage, authorUsername: users.username, authorImage: users.image })
+      .select({ ...storyColumns, subtitle: articles.subtitle, content: articles.content, publishedAt: articles.publishedAt, roomCover: rooms.coverImage, authorUsername: users.username, authorImage: users.image })
       .from(articles)
       .innerJoin(users, eq(articles.authorId, users.id))
       .leftJoin(rooms, eq(articles.roomId, rooms.id))
@@ -108,9 +109,30 @@ export const getArticleForReader = cached(async (slug: string): Promise<{ articl
   ]);
   if (!r) return null;
   const blocks: Block[] = r.content?.blocks ?? [];
+  // Under the title: the subtitle, else the excerpt unless it is only the opening lines copied
+  // (stories written here with no subtitle store that), so an empty subtitle stays empty.
+  const opening = blocks.find((b) => b.type === "p");
+  const copied = !!r.taste && !!opening && "text" in opening && opening.text.startsWith(r.taste.slice(0, 200));
+  const dek = r.subtitle?.trim() || (copied ? null : r.taste || null);
   const date = new Date(r.publishedAt ?? Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return {
-    article: { ...toStory(r), image: r.image ?? r.roomCover ?? "", published: date, blocks, authorUsername: r.authorUsername, authorImage: r.authorImage },
+    article: { ...toStory(r), image: r.image ?? r.roomCover ?? "", published: date, blocks, authorUsername: r.authorUsername, authorImage: r.authorImage, dek },
     more: moreRows.map(toStory),
   };
 }, "article");
+
+export type EditableStory = { slug: string; title: string; subtitle: string; room: Room | null; cover: string | null; doc: Record<string, unknown>; status: string };
+
+/** A story for its own writer to edit in /write (not cached: it must show the latest save). */
+export async function getArticleForEdit(slug: string, userId: string): Promise<EditableStory | null> {
+  const [row] = await getDb()
+    .select({ slug: articles.slug, title: articles.title, subtitle: articles.subtitle, excerpt: articles.excerpt, room: rooms.name, cover: articles.coverImage, content: articles.content, status: articles.status })
+    .from(articles)
+    .leftJoin(rooms, eq(articles.roomId, rooms.id))
+    .where(and(eq(articles.slug, slug), eq(articles.authorId, userId)))
+    .limit(1);
+  if (!row) return null;
+  const c = row.content;
+  const doc = c && c.format === "tiptap" ? c.doc : blocksToTiptap(c?.blocks ?? []);
+  return { slug: row.slug, title: row.title, subtitle: row.subtitle ?? "", room: (row.room as Room) ?? null, cover: row.cover, doc, status: row.status };
+}

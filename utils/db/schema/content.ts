@@ -3,7 +3,7 @@ import { boolean, index, integer, jsonb, pgTable, primaryKey, serial, text, time
 import { articleStatus } from "./enums";
 import { users } from "./auth";
 
-export type ContentBlock = { type: "p" | "h2" | "quote"; text: string } | { type: "img"; src: string; caption: string };
+export type ContentBlock = { type: "p" | "h2" | "quote"; text: string } | { type: "img"; src: string; caption: string; size?: "s" | "m" | "l" };
 
 /**
  * Article body. "blocks" is what the reader renders (seeded stories). Stories from the writer

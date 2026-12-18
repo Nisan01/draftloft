@@ -9,7 +9,7 @@ export function MobileNav() {
         ["Home", "/"],
         ["Feed", "/feed"],
         ["Write", "/write"],
-        ["Me", "/dashboard"],
+        ["Me", "/account"],
       ].map(([label, href]) => (
         <Link className="py-3" href={href} key={href}>
           {label}

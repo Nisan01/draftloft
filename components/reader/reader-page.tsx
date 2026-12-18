@@ -27,7 +27,7 @@ import {
   type Highlight,
   type Layout,
   type ReadingPrefs,
-} from "./store";
+ cleanPrefs } from "./store";
 import "../landing/landing.css";
 import "../explore/explore.css";
 import "../account/account.css";
@@ -42,6 +42,7 @@ type Pop = null | { x: number; y: number; kind: "new"; block: number; start: num
 
 const I = {
   back: <path d="M15 6l-6 6 6 6" />,
+  edit: <path d="M11 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-6M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-4 1 1-4z" />,
   bookmark: <path d="M6.5 4.5h11v15l-5.5-4-5.5 4z" />,
   marker: <path d="M5 19h6M14.5 5.5l4 4L10 18H6v-4z" />,
   type: <path d="M4 18 9 6l5 12M5.8 14h6.4M15 18v-6.5a2.5 2.5 0 0 1 5 0V18M15 14.5h5" />,
@@ -50,6 +51,13 @@ const I = {
   copy: <path d="M9 9h10v10H9zM5 15V5h10" />,
   trash: <path d="M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9.5 7V4.5h5V7" />,
   talk: <path d="M5 5.5h14v10H10l-4 3.5v-3.5H5z" />,
+  // a quill: the feather, its shaft, notches in the vane, and a line of ink under the nib
+  // a quill, drawn on a 512 grid like the picture it follows: jagged vane, shaft with ticks, nib, ink line
+  tools: (
+    <g transform="scale(0.046875)" strokeWidth="21">
+      <path d="M478 14 L276 60 L240 112 L222 98 L196 124 M168 152 L118 186 M98 196 L68 240 L72 296 L50 286 L50 330 L80 384 M80 384 L170 370 Q240 340 268 300 L206 292 L232 274 L326 248 Q360 160 418 70 M440 46 L466 26 M330 86 Q160 210 44 476 M266 152 H292 M176 190 V216 M118 326 H146 M74 390 L128 384 L150 408 M84 452 C120 426 160 432 200 452 S292 476 332 466 M372 470 H480" />
+    </g>
+  ),
 };
 function Icon({ name, filled = false }: { name: keyof typeof I; filled?: boolean }) {
   return (
@@ -118,6 +126,9 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   const [hls, setHls] = useState<Highlight[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [focus, setFocus] = useState(false);
+  const [tools, setTools] = useState(false); // the reading tools rail on the right, open on hover or tap
+  const railPress = useRef<"open" | "close" | null>(null); // a mouse click keeps the menu open; a tap toggles it
+  const railTimer = useRef(0);
   const [pop, setPop] = useState<Pop>(null);
   const [toast, setToast] = useState("");
   // Visitors read everything; saving (bookmarks, highlights, progress, look) needs an account.
@@ -167,7 +178,7 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
       setSaved(st.saved);
       setHls(st.highlights);
       if (st.prefs) {
-        const p = { ...localPrefs, ...(st.prefs as Partial<ReadingPrefs>) };
+        const p = cleanPrefs(st.prefs as Partial<ReadingPrefs>, localPrefs);
         setPrefs(p);
         savePrefs(p);
       }
@@ -368,6 +379,8 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   const family = READING_FONTS.find((f) => f.id === prefs.font)!.family;
   const editing = pop?.kind === "edit" ? hls.find((h) => h.id === pop.id) : undefined;
   let imgIndex = 0;
+  // a subtitle the writer typed (or a seeded story's tagline); none at all when they left it empty
+  const dek = article.dek === undefined ? article.taste : article.dek;
 
   const renderBlock = (b: Block, i: number) => {
     const mine = hls.filter((h) => h.block === i);
@@ -383,10 +396,10 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
       case "img": {
         const side = imgIndex++ % 2 === 0 ? "r" : "l";
         return (
-          <figure key={i} className="rd-fig" data-side={side}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- local dummy photos */}
-            <img src={b.src} alt="" loading="lazy" />
-            <figcaption>{b.caption}</figcaption>
+          <figure key={i} className="rd-fig" data-side={side} data-size={b.size}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- story image */}
+            <img src={b.src} alt={b.caption} loading="lazy" />
+            {b.caption && <figcaption>{b.caption}</figcaption>}
           </figure>
         );
       }
@@ -402,48 +415,77 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
   return (
     <div
       ref={root}
-      className={`landing explore reader ${readingFontVars} ${focus ? "rd--focus" : ""}`}
+      className={`landing explore reader rd--pill ${readingFontVars} ${focus ? "rd--focus" : ""}`}
       style={{ ...(css as React.CSSProperties), ["--room" as string]: roomColor(article.room) }}
     >
       <SiteHeader headerRef={headerRef} />
 
-      {/* reading toolbar */}
-      <div className="rd-bar tex" data-texture={prefs.texture} inert={focus}>
-        <div className="rd-bar__in">
-          <Link className="rd-back" href={`/rooms/${roomSlug(article.room)}`}>
-            <Icon name="back" />
-            <span>{article.room}</span>
-          </Link>
-          <span className="rd-left" ref={leftRef} aria-live="off">
+      {/* how far through the story you are: a thin line along the top of the window */}
+      <span className="rd-progress rd-progress--top" aria-hidden="true">
+        <span ref={barFill} />
+      </span>
+
+      {/* reading tools: a small round button on the right edge; hover or tap fans the tools out round it */}
+      <div
+        className={`rd-rail ${tools ? "is-open" : ""}`}
+        inert={focus}
+        onMouseEnter={() => {
+          window.clearTimeout(railTimer.current);
+          setTools(true);
+        }}
+        onMouseLeave={() => {
+          railTimer.current = window.setTimeout(() => setTools(false), 160);
+        }}
+        onFocus={() => setTools(true)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setTools(false)}
+        onKeyDown={(e) => e.key === "Escape" && setTools(false)}
+      >
+        <div className="rd-rail__box" id="rd-rail-menu">
+          {/* minutes left, kept for screen readers; the progress line at the top shows it visually */}
+          <span className="rd-left sr-only" ref={leftRef} aria-live="off">
             {article.minutes} min read
           </span>
-          <div className="rd-tools">
-            <button type="button" className="rd-tool" aria-pressed={panel === "notes"} onClick={() => setPanel(panel === "notes" ? null : "notes")} aria-label="Your highlights">
+          <div className="rd-rail__items" role="toolbar" aria-label="Reading tools" inert={!tools}>
+            <Link className="rd-rail__item" style={{ ["--k" as string]: 0 }} href={`/rooms/${roomSlug(article.room)}`}>
+              <Icon name="back" />
+              <span>Back to {article.room}</span>
+            </Link>
+            <button type="button" className="rd-rail__item" style={{ ["--k" as string]: 1 }} aria-pressed={panel === "notes"} onClick={() => (setTools(false), setPanel(panel === "notes" ? null : "notes"))}>
               <Icon name="marker" />
-              {hls.length > 0 && <span className="rd-count">{hls.length}</span>}
+              <span>Your highlights</span>
+              {hls.length > 0 && <span className="rd-rail__n">{hls.length}</span>}
             </button>
-            <a className="rd-tool" href="#responses" aria-label={`Responses${responseCount ? ` (${responseCount})` : ""}`}>
+            <a className="rd-rail__item" style={{ ["--k" as string]: 2 }} href="#responses" onClick={() => setTools(false)}>
               <Icon name="talk" />
-              {responseCount > 0 && <span className="rd-count">{responseCount}</span>}
+              <span>Responses</span>
+              {responseCount > 0 && <span className="rd-rail__n">{responseCount}</span>}
             </a>
-            <button type="button" className="rd-tool" aria-pressed={saved} onClick={toggleSaved} aria-label={saved ? "Remove bookmark" : "Bookmark this story"}>
+            <button type="button" className="rd-rail__item" style={{ ["--k" as string]: 3 }} aria-pressed={saved} onClick={toggleSaved}>
               <Icon name="bookmark" filled={saved} />
+              <span>{saved ? "Saved" : "Save story"}</span>
             </button>
-            <button type="button" className="rd-tool" aria-pressed={panel === "display"} onClick={() => setPanel(panel === "display" ? null : "display")} aria-label="Reading settings">
+            <button type="button" className="rd-rail__item" style={{ ["--k" as string]: 4 }} aria-pressed={panel === "display"} onClick={() => (setTools(false), setPanel(panel === "display" ? null : "display"))}>
               <Icon name="type" />
+              <span>Reading style</span>
             </button>
-            <button type="button" className="rd-tool rd-tool--label" onClick={() => (setPanel(null), setFocus(true))} aria-label="Hide panels and read">
+            <button type="button" className="rd-rail__item" style={{ ["--k" as string]: 5 }} onClick={() => (setPanel(null), setTools(false), setFocus(true))}>
               <Icon name="focus" />
               <span>Focus</span>
             </button>
           </div>
         </div>
-        <span className="rd-progress" aria-hidden="true">
-          <span ref={barFill} />
-        </span>
+        <button type="button" className="rd-rail__toggle" aria-expanded={tools} aria-controls="rd-rail-menu" aria-label="Reading tools" onPointerDown={(e) => (railPress.current = e.pointerType === "mouse" || !tools ? "open" : "close")}
+          onClick={() => {
+            setTools(railPress.current !== "close");
+            railPress.current = null;
+          }}
+        >
+          <Icon name="tools" />
+        </button>
       </div>
 
       <main className="rd-page tex" data-texture={prefs.texture}>
+        {prefs.grain !== "off" && <span className="grain" data-grain={prefs.grain} aria-hidden="true" />}
         <article
           className="rd-article"
           data-align={layout.align}
@@ -457,8 +499,17 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
             <Link className="rd-room" href={`/rooms/${roomSlug(article.room)}`}>
               {article.room}
             </Link>
-            <h1>{article.title}</h1>
-            <p className="rd-dek">{article.taste}</p>
+            <div className="rd-titlerow">
+              <h1>{article.title}</h1>
+              {/* your own story: a small way back into the writer */}
+              {eng?.viewer && eng.viewer.id === eng.authorId && (
+                <Link className="rd-edit" href={`/write?edit=${encodeURIComponent(article.slug)}`} aria-label="Edit this story" title="Edit this story">
+                  <Icon name="edit" />
+                  <span>Edit</span>
+                </Link>
+              )}
+            </div>
+            {dek && <p className="rd-dek">{dek}</p>}
             <p className="rd-byline">
               {article.authorImage ? (
                 <Face name={article.author} image={article.authorImage} />
@@ -677,6 +728,8 @@ export function ReaderPage({ article, more }: { article: Article; more: Story[] 
                 ))}
               </div>
             </fieldset>
+
+            <Seg label="Grain" value={prefs.grain} options={[["off", "Off"], ["m", "Medium"], ["h", "High"]]} onChange={(grain) => updatePrefs({ grain })} />
 
             <button type="button" className="ac-link rd-reset" onClick={() => (updatePrefs(DEFAULT_PREFS), updateLayout(DEFAULT_LAYOUT))}>
               Reset to default

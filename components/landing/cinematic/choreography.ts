@@ -116,17 +116,10 @@ export function buildChoreography(root: HTMLElement, opts: { intro: boolean }) {
     // While a Room is on stage its photos drift apart a touch, so it never feels frozen.
     r.fromTo(shots, { y: 0 }, { y: (k: number) => [-24, 18, -12][k], duration: ROOM_STEP, ease: "none" }, arrive - 0.01);
     if (tag) r.fromTo(tag, { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.03, ease: OUT }, arrive - 0.02);
-    // The Room's little objects drop onto the photos' top edges and bounce to rest.
-    const icons = sel(set, "[data-icon]");
-    r.fromTo(icons, { y: -140, autoAlpha: 0, scale: 0.5 }, { y: 0, autoAlpha: 1, scale: 1, duration: 0.05, stagger: 0.014, ease: "bounce.out" }, arrive - 0.03);
-    // Travel: the hiker sets off along the top of the photo while the Room is on stage.
-    const walker = set.querySelector("[data-walker]");
-    if (walker) r.fromTo(walker, { left: "8%" }, { left: "42%", duration: ROOM_STEP - 0.03, ease: "none" }, arrive - 0.01);
     // Leave: scatter outward (each photo its own way) as the next Room arrives.
     const leave = i < sets.length - 1 ? arrive + ROOM_STEP - 0.065 : 2.79;
     r.to(shots, { xPercent: (k: number) => [-60, 70, 40][k], yPercent: (k: number) => [-40, -30, 60][k], rotate: (k: number) => [-14, 12, 8][k], scale: 0.7, autoAlpha: 0, duration: 0.04, stagger: 0.006, ease: "power3.in" }, leave);
     if (tag) r.to(tag, { autoAlpha: 0, duration: 0.02 }, leave);
-    r.to(icons, { y: -90, rotate: 25, autoAlpha: 0, duration: 0.03, stagger: 0.005, ease: "power2.in" }, leave);
   });
 
   r.set({}, {}, 2.95);
@@ -193,7 +186,7 @@ export function buildChoreography(root: HTMLElement, opts: { intro: boolean }) {
         s.removeAttribute("inert");
       });
       gsap.set([...rooms, ...steps], { clearProps: "all" });
-      gsap.set(sel(scenes[2], "[data-gallery-set], [data-shot], [data-shot-tag], [data-icon]"), { clearProps: "all" });
+      gsap.set(sel(scenes[2], "[data-gallery-set], [data-shot], [data-shot-tag]"), { clearProps: "all" });
       rooms.forEach((el) => el.classList.remove("is-active"));
       steps.forEach((el) => el.classList.remove("is-active", "is-done"));
     },

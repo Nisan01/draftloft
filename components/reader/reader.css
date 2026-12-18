@@ -50,12 +50,27 @@
 .rd-article[data-leading="tight"] { --lh: 1.55; }
 .rd-article[data-leading="loose"] { --lh: 2; }
 .rd-head, .rd-body, .rd-end { max-width: var(--measure); margin-inline: auto; }
+/* Lines inside the story (under the title, reaction buttons, responses): each palette's border is a light
+   fixed colour that vanished on darker papers (Old book, Kraft), so blend in a third of the text colour.
+   Light palettes get a clear line; High contrast stays near black. */
+.reader { --border-base: var(--border); } /* the palette's own border, captured where the palette is set */
+.rd-page { --border: color-mix(in srgb, var(--foreground) 32%, var(--border-base, #ded6c6)); }
 /* A word longer than the column (a pasted link, a key held down) breaks instead of running off the page. */
 .rd-head, .rd-body, .rd-end, .wr-prose { overflow-wrap: anywhere; }
 
 .rd-room { font-family: var(--font-geist-mono), monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .rd-room::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--room); vertical-align: 0.05em; }
 .explore .rd-head h1 { margin: 1rem 0 1.1rem; font-size: clamp(2.4rem, 2.6em + 2vw, 4.4rem); line-height: 1; letter-spacing: -0.035em; color: var(--foreground); }
+/* the title, with a small Edit button at its right for the story's own writer */
+.rd-titlerow { display: flex; align-items: flex-start; gap: 1rem; }
+.rd-titlerow h1 { flex: 1; min-width: 0; }
+.rd-edit { flex: none; display: inline-flex; align-items: center; gap: 0; height: 2.5rem; min-width: 2.5rem; margin-top: 1.4rem; padding: 0 0.7rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 13%, var(--background)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); color: color-mix(in srgb, var(--accent) 78%, var(--foreground)); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.82rem; text-decoration: none; transition: background-color 200ms, color 200ms, gap 260ms var(--ease); }
+.rd-edit span { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 300ms var(--ease), opacity 200ms; }
+.rd-edit:hover, .rd-edit:focus-visible { gap: 0.4rem; background: color-mix(in srgb, var(--accent) 24%, var(--background)); color: var(--accent); }
+.rd-edit:hover span, .rd-edit:focus-visible span { max-width: 4rem; opacity: 1; }
+.rd-edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rd--focus .rd-edit { display: none; }
+@media (max-width: 640px) { .rd-edit { margin-top: 1.05rem; height: 2.25rem; min-width: 2.25rem; padding: 0 0.55rem; } }
 .rd-dek { font-size: 1.18em; line-height: 1.45; color: var(--muted); text-wrap: pretty; }
 .rd-byline { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--border); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.9rem; }
 .rd-byline strong { display: block; font-weight: 500; }
@@ -81,6 +96,12 @@
 .rd-fig { margin: 2em 0; }
 .rd-fig img { border-radius: 10px; aspect-ratio: 3 / 2; }
 .rd-fig figcaption { margin-top: 0.6rem; font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+/* the writer's chosen size (Small, Medium, Large; Large is the full column). Wide view and phones ignore it. */
+.rd-fig[data-size="s"] { width: 55%; margin-inline: auto; }
+.rd-fig[data-size="m"] { width: 78%; margin-inline: auto; }
+.rd-article[data-images="wrap"] .rd-fig[data-size="s"] { width: 32%; }
+.rd-article[data-images="wrap"] .rd-fig[data-size="l"] { width: 60%; }
+@media (max-width: 640px) { .rd-fig[data-size="s"] { width: 75%; } .rd-fig[data-size="m"] { width: 90%; } .rd-article[data-images="wrap"] .rd-fig[data-size] { width: auto; } }
 .rd-article[data-images="wide"] .rd-fig { position: relative; left: 50%; width: min(60rem, 100vw - 2 * var(--gutter)); transform: translateX(-50%); }
 .rd-article[data-images="wide"] .rd-fig figcaption { padding-inline: 0.25rem; }
 .rd-article[data-images="wrap"] .rd-fig { width: 46%; margin: 0.35em 0 1em; }
@@ -124,10 +145,19 @@
 .rd-pop__btn svg { width: 17px; height: 17px; }
 
 /* ---------- side panel ---------- */
-.rd-scrim { position: fixed; inset: 0; z-index: 55; background: rgba(35, 37, 28, 0.18); opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+.rd-scrim { position: fixed; inset: 0; z-index: 55; background: rgba(35, 37, 28, 0.18); opacity: 0; pointer-events: none; transition: opacity 500ms ease; }
 .rd-scrim.is-open { opacity: 1; pointer-events: auto; }
-.rd-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: min(25rem, 100vw); overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.25rem 2rem; background: var(--paper); color: var(--ink); border-left: 1px solid var(--hair); box-shadow: -24px 0 60px -30px rgba(55, 55, 47, 0.45); transform: translateX(102%); visibility: hidden; transition: transform 420ms var(--ease), visibility 0s 420ms; }
-.rd-panel.is-open { transform: none; visibility: visible; transition: transform 420ms var(--ease); }
+.rd-panel { --slide: cubic-bezier(0.22, 1, 0.36, 1); position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: min(25rem, 100vw); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 1rem 1.25rem 2rem; background: var(--paper); color: var(--ink); border-left: 1px solid var(--hair); box-shadow: -24px 0 60px -30px rgba(55, 55, 47, 0.45); transform: translateX(102%); visibility: hidden; transition: transform 460ms var(--slide), visibility 0s 460ms; }
+.rd-panel::-webkit-scrollbar { display: none; } /* it still scrolls; only the second scrollbar beside the page's is hidden */
+.rd-panel.is-open { transform: none; visibility: visible; transition: transform 640ms var(--slide); }
+/* what is inside follows the panel in from the right, one block after another */
+.rd-panel > * { opacity: 0; transform: translateX(2.5rem); transition: opacity 180ms ease, transform 180ms ease; }
+.rd-panel.is-open > * { opacity: 1; transform: none; transition: opacity 420ms ease, transform 640ms var(--slide); }
+.rd-panel.is-open > :nth-child(1) { transition-delay: 90ms; }
+.rd-panel.is-open > :nth-child(2) { transition-delay: 150ms; }
+.rd-panel.is-open > :nth-child(3) { transition-delay: 210ms; }
+.rd-panel.is-open > :nth-child(4) { transition-delay: 270ms; }
+.rd-panel.is-open > :nth-child(n + 5) { transition-delay: 330ms; }
 .rd-panel .rd-tool { color: var(--ink); }
 .rd-panel__head { position: sticky; top: -1rem; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -1rem -1.25rem 1.25rem; padding: 1rem 1.25rem 0.75rem; background: var(--paper); border-bottom: 1px solid var(--hair); }
 .explore .rd-panel__head h2 { font-size: 1.5rem; }
@@ -240,3 +270,64 @@ a.rd-c__name:hover { color: var(--accent); }
 
 /* focus mode: only the story */
 .rd--focus .rd-react, .rd--focus .rd-resp-wrap { display: none; }
+
+/* ---------- loading placeholder: the reader's colours, soft bars for the words ---------- */
+.rd-skel .rd-head { display: grid; gap: 0.7rem; }
+.rd-skel__bar { display: block; height: 0.95rem; border-radius: 999px; background: color-mix(in srgb, var(--foreground) 9%, transparent); animation: rd-skel 1.6s ease-in-out infinite; }
+.rd-skel .rd-cover.rd-skel__bar { border-radius: 12px; height: auto; }
+.rd-skel__by { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+.rd-skel__lines { margin-top: clamp(2rem, 5vw, 3rem); gap: 0.85rem; }
+.rd-skel__gap { height: 0.8rem; }
+@keyframes rd-skel { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .rd-skel__bar { animation: none; } }
+
+/* ---------- story page: progress line on top, see-through header, reading tools in a fan on the right ---------- */
+.rd--pill { --bar-h: 0rem; }
+.rd-progress--top { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 3px; }
+.reader.rd--pill .nav, .reader.rd--pill .nav.is-scrolled { background: color-mix(in srgb, var(--background) 62%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); border-bottom: 1px solid var(--border); }
+
+/* reading tools: one round button on the right edge. Hover or tap and the six tools fan out round it
+   as small circles; the one you point at shows its name beside it. A soft wash of the reader's accent
+   colour marks them out from the page without pulling the eye. */
+.rd-rail { --btn: 2.75rem; --unfold: cubic-bezier(0.22, 1, 0.36, 1); --tint: color-mix(in srgb, var(--accent) 13%, var(--background)); --tint-ink: color-mix(in srgb, var(--accent) 78%, var(--foreground)); --tint-ring: color-mix(in srgb, var(--accent) 45%, transparent); position: fixed; right: 1rem; top: 50%; z-index: 40; width: var(--btn); height: var(--btn); margin-top: calc(var(--btn) / -2); transition: opacity 300ms var(--ease), transform 300ms var(--ease); }
+.rd-rail__box { position: absolute; inset: 0; font-family: var(--font-geist-sans), system-ui, sans-serif; }
+/* an invisible circle round the fan, so moving from the button to a tool never closes it */
+.rd-rail.is-open .rd-rail__box::before { content: ""; position: absolute; top: 50%; left: 50%; width: 17rem; height: 17rem; border-radius: 50%; transform: translate(-60%, -50%); }
+.rd-rail__toggle { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--tint); color: var(--tint-ink); cursor: pointer; box-shadow: 0 0 0 1px var(--tint-ring), 0 10px 24px -12px rgba(35, 37, 28, 0.45); transition: background-color 200ms, color 200ms; }
+.rd-rail__toggle svg { transition: transform 520ms var(--unfold); }
+.rd-rail__toggle:hover, .rd-rail.is-open .rd-rail__toggle { background: color-mix(in srgb, var(--accent) 22%, var(--background)); color: var(--accent); }
+.rd-rail.is-open .rd-rail__toggle svg { transform: rotate(-14deg) translateY(-1px); } /* the quill lifts as if to write */
+.rd-rail__toggle:focus-visible, .rd-rail__item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rd-rail__items { position: absolute; inset: 0; }
+.rd-rail__item { --r: 6.4rem; --ang: calc(260deg - var(--k) * 32deg); position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; padding: 0; border: 0; border-radius: 50%; background: var(--tint); color: var(--tint-ink); font: inherit; cursor: pointer; box-shadow: 0 0 0 1px var(--tint-ring), 0 8px 18px -10px rgba(35, 37, 28, 0.45); opacity: 0; transform: scale(0.4); transition: opacity 160ms ease, transform 200ms ease, background-color 160ms, color 160ms; }
+.rd-rail.is-open .rd-rail__item { opacity: 1; transform: translate(calc(cos(var(--ang)) * var(--r)), calc(sin(var(--ang)) * var(--r))); transition: opacity 300ms ease calc(60ms + var(--k) * 40ms), transform 560ms var(--unfold) calc(60ms + var(--k) * 40ms), background-color 160ms, color 160ms; }
+.rd-rail__item:hover, .rd-rail__item[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, var(--background)); color: var(--accent); }
+/* the name beside each circle */
+.rd-rail__item > span:not(.rd-rail__n) { position: absolute; right: calc(100% + 0.55rem); top: 50%; padding: 0.3rem 0.6rem; border-radius: 8px; background: var(--foreground); color: var(--background); font-size: 0.78rem; white-space: nowrap; opacity: 0; transform: translate(0.3rem, -50%); pointer-events: none; transition: opacity 160ms ease, transform 200ms var(--unfold); }
+.rd-rail__item:hover > span:not(.rd-rail__n), .rd-rail__item:focus-visible > span:not(.rd-rail__n) { opacity: 1; transform: translate(0, -50%); }
+/* the hovered button (and its name tag) comes to the front, so the next buttons in the fan never cover the name */
+.rd-rail__item:hover, .rd-rail__item:focus-visible { z-index: 5; }
+/* names show on hover at any window size; only touch screens (no hover) leave them out */
+@media (hover: none) { .rd-rail__item > span:not(.rd-rail__n) { display: none; } }
+.rd-rail__n { position: absolute; top: -0.25rem; right: -0.25rem; min-width: 1.1rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: var(--accent-foreground); font-size: 0.62rem; line-height: 1.1rem; text-align: center; }
+.rd--focus .rd-rail { opacity: 0; pointer-events: none; transform: translateX(1rem); }
+@media (max-width: 820px) {
+  .rd-rail { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); margin-top: 0; }
+  .rd-rail__item { --r: 9rem; --ang: calc(272deg - var(--k) * 19.5deg); width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; }
+  .rd-rail.is-open .rd-rail__box::before { width: 21rem; height: 21rem; transform: translate(-50%, -50%); }
+  .rd-rail__item > span:not(.rd-rail__n) { padding: 0.22rem 0.5rem; border-radius: 6px; font-size: 0.7rem; }
+}
+
+/* The owner asked for the tools fan and the Reading style panel to stay smooth even when the system
+   asks for less motion: they only grow and slide, nothing flashes or loops. globals.css shortens every
+   transition to 0.01ms under prefers-reduced-motion, so their durations are put back here. */
+@media (prefers-reduced-motion: reduce) {
+  .reader .rd-rail__toggle svg { transition-duration: 520ms !important; }
+  .reader .rd-rail__item { transition-duration: 160ms, 200ms, 160ms, 160ms !important; }
+  .reader .rd-rail.is-open .rd-rail__item { transition-duration: 300ms, 560ms, 160ms, 160ms !important; }
+  .reader .rd-panel { transition-duration: 460ms, 0s !important; }
+  .reader .rd-panel.is-open { transition-duration: 640ms !important; }
+  .reader .rd-panel > * { transition-duration: 180ms, 180ms !important; }
+  .reader .rd-panel.is-open > * { transition-duration: 420ms, 640ms !important; }
+  .reader .rd-scrim { transition-duration: 500ms !important; }
+}

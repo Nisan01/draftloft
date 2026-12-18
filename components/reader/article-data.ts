@@ -8,9 +8,9 @@ export type Block =
   | { type: "p"; text: string }
   | { type: "h2"; text: string }
   | { type: "quote"; text: string }
-  | { type: "img"; src: string; caption: string };
+  | { type: "img"; src: string; caption: string; size?: "s" | "m" | "l" };
 
-export type Article = Story & { image: string; published: string; blocks: Block[]; authorUsername?: string | null; authorImage?: string | null };
+export type Article = Story & { image: string; published: string; blocks: Block[]; authorUsername?: string | null; authorImage?: string | null; dek?: string | null };
 
 /** Every story the site links to, de-duplicated by slug. */
 function allStories(): Story[] {

@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowIcon } from "../../site/arrow-icon";
-import { RoomIcons } from "./room-icons";
 import { READING_MODES, ROOM_IMAGES, ROOMS, STORIES, modeOf } from "./content";
 
 /**
@@ -170,7 +169,6 @@ export function RoomsScene() {
                 <Image src={src} alt="" fill sizes="(max-width: 819px) 60vw, 30vw" loading="eager" fetchPriority="low" />
               </figure>
             ))}
-            <RoomIcons slug={r.slug} />
             <span className="gallery__tag" data-shot-tag style={{ "--room": r.color } as CSSProperties}>
               Room 0{i + 1} · {r.name}
             </span>

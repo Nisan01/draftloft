@@ -2,13 +2,13 @@
    the published story while it is being written. */
 
 /* ---------- toolbar ---------- */
-.wr-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; }
+.wr-status { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; white-space: nowrap; }
 .wr-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--border); transition: background-color 300ms; }
 .wr-dot.is-saving { background: var(--accent); opacity: 0.55; }
 .wr-dot.is-saved { background: var(--accent); }
 .wr-fixed { display: flex; align-items: center; gap: 0.1rem; margin-left: auto; }
 .wr-fixed + .rd-tools { margin-left: 0.75rem; }
-.wr-publish { height: 2.5rem; padding: 0 1.2rem; border: 0; border-radius: 999px; background: var(--foreground); color: var(--background); font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: background-color 200ms, opacity 200ms; }
+.wr-publish { height: 2.5rem; padding: 0 1.2rem; white-space: nowrap; flex: none; border: 0; border-radius: 999px; background: var(--foreground); color: var(--background); font: inherit; font-size: 0.88rem; font-weight: 500; cursor: pointer; transition: background-color 200ms, opacity 200ms; }
 .wr-publish:hover { background: var(--accent); }
 .wr-publish[aria-disabled="true"] { opacity: 0.45; }
 .wr-publish:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -70,17 +70,40 @@
 .wr-prose ::selection { background: color-mix(in srgb, var(--accent) 24%, transparent); }
 .wr-prose::after { content: ""; display: table; clear: both; }
 
-/* images, with the same four placements readers can choose */
-.wr-prose img { display: block; width: 100%; height: auto; margin: 2em 0; border-radius: 10px; cursor: grab; transition: box-shadow 160ms; }
-.wr-prose img.ProseMirror-selectednode { box-shadow: 0 0 0 3px var(--accent); }
-.writer.is-preview .wr-prose img { cursor: default; box-shadow: none; }
-.wr-prose img[data-layout="wide"] { position: relative; left: 50%; width: min(60rem, 100vw - 2 * var(--gutter)); max-width: none; transform: translateX(-50%); }
-.wr-prose img[data-layout="left"] { float: left; width: 46%; margin: 0.35em 1.5em 1em 0; }
-.wr-prose img[data-layout="right"] { float: right; width: 46%; margin: 0.35em 0 1em 1.5em; }
+/* images, with the same four placements readers can choose, three sizes and a caption underneath */
+.wr-prose .wr-fig { display: block; width: 100%; margin: 2em auto; }
+.wr-prose .wr-fig img { display: block; width: 100%; height: auto; border-radius: 10px; cursor: grab; transition: box-shadow 160ms; }
+.wr-prose .wr-fig.is-selected img { box-shadow: 0 0 0 3px var(--accent); }
+.writer.is-preview .wr-prose .wr-fig img { cursor: default; box-shadow: none; }
+.wr-prose .wr-fig[data-layout="column"][data-size="s"] { width: 55%; }
+.wr-prose .wr-fig[data-layout="column"][data-size="m"] { width: 78%; }
+.wr-prose .wr-fig[data-layout="wide"] { position: relative; left: 50%; width: min(60rem, 100vw - 2 * var(--gutter)); max-width: none; transform: translateX(-50%); }
+.wr-prose .wr-fig[data-layout="left"] { float: left; width: 46%; margin: 0.35em 1.5em 1em 0; }
+.wr-prose .wr-fig[data-layout="right"] { float: right; width: 46%; margin: 0.35em 0 1em 1.5em; }
+.wr-prose .wr-fig[data-layout="left"][data-size="s"], .wr-prose .wr-fig[data-layout="right"][data-size="s"] { width: 32%; }
+.wr-prose .wr-fig[data-layout="left"][data-size="l"], .wr-prose .wr-fig[data-layout="right"][data-size="l"] { width: 60%; }
+.wr-caption { display: block; width: 100%; margin-top: 0.6rem; padding: 0.15rem 0; border: 0; border-bottom: 1px dashed transparent; background: none; color: var(--muted); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.8rem; line-height: 1.45; outline: none; transition: border-color 160ms; }
+.wr-caption::placeholder { color: color-mix(in srgb, var(--muted) 65%, transparent); }
+.wr-fig:hover .wr-caption, .wr-caption:focus { border-bottom-color: var(--border); }
+.writer.is-preview .wr-caption { pointer-events: none; }
+.writer.is-preview .wr-caption:placeholder-shown { display: none; }
+.wr-size { padding: 0 0.35rem; font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.75rem; }
+.wr-size__short { display: none; }
+/* phones: the image menu must fit the screen, so sizes read S, M, L and the menu may wrap */
+@media (max-width: 640px) {
+  .wr-size__long { display: none; }
+  .wr-size__short { display: inline; }
+  .wr-size { padding: 0 0.15rem; }
+  .wr-menu { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 1.5rem); }
+}
 .wr-prose :is(h2, h3, blockquote, hr) { clear: both; }
+/* the same large first letter readers see, on the story's opening paragraph */
+.wr-prose > p:first-child:not(.is-editor-empty)::first-letter { float: left; padding: 0.06em 0.1em 0 0; font-family: var(--display); font-size: 3.6em; line-height: 0.8; color: var(--accent); }
 .ProseMirror-gapcursor::after { border-top-color: var(--foreground); }
 @media (max-width: 640px) {
-  .wr-prose img[data-layout="left"], .wr-prose img[data-layout="right"] { float: none; width: 100%; margin: 2em 0; }
+  .wr-prose .wr-fig[data-layout="left"], .wr-prose .wr-fig[data-layout="right"] { float: none; width: 100%; margin: 2em 0; }
+  .wr-prose .wr-fig[data-size="s"] { width: 75% !important; }
+  .wr-prose .wr-fig[data-layout="column"][data-size="m"] { width: 90%; }
 }
 
 /* ---------- floating menus ---------- */
@@ -103,3 +126,21 @@
   .wr-fixed { display: none; }
   .wr-status { font-size: 0.8rem; }
 }
+.wr-delete:hover { color: #a3402e; }
+
+/* the word count stays on one line; on narrower screens it steps aside rather than stacking up */
+.writer .rd-left { white-space: nowrap; }
+@media (max-width: 900px) { .writer .rd-left { display: none; } }
+
+/* circular loading while images upload */
+.wr-spin { display: inline-block; width: 1.6rem; height: 1.6rem; border: 2.5px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: wr-spin 0.8s linear infinite; }
+.wr-spin--s { width: 0.75rem; height: 0.75rem; border-width: 2px; }
+.wr-drop .wr-spin { margin-bottom: 0.3rem; }
+@keyframes wr-spin { to { transform: rotate(360deg); } }
+.wr-uploading { display: inline-flex; align-items: center; gap: 0.65rem; padding: 0.6rem 1rem 0.6rem 0.75rem; border-radius: 999px; background: var(--background); box-shadow: 0 0 0 1px var(--border), 0 14px 30px -14px rgba(35, 37, 28, 0.45); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.85rem; }
+.wr-uploading .wr-spin { width: 1.15rem; height: 1.15rem; }
+.wr-cover .wr-uploading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.wr-uploading--float { position: fixed; left: 50%; bottom: max(1.5rem, env(safe-area-inset-bottom)); z-index: 70; transform: translateX(-50%); animation: wr-rise 300ms var(--ease, ease) both; }
+@keyframes wr-rise { from { opacity: 0; transform: translate(-50%, 0.6rem); } }
+/* the spinner keeps turning even when the system asks for less motion: it is the only sign the upload is alive */
+@media (prefers-reduced-motion: reduce) { .wr-spin { animation-duration: 0.8s !important; animation-iteration-count: infinite !important; } }

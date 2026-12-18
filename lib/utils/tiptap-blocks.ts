@@ -30,7 +30,14 @@ export function tiptapToBlocks(doc: Node): ContentBlock[] {
       }
       case "image": {
         const src = String(n.attrs?.src ?? "");
-        if (src) out.push({ type: "img", src, caption: String(n.attrs?.alt ?? n.attrs?.title ?? "") });
+        const size = n.attrs?.size;
+        if (src)
+          out.push({
+            type: "img",
+            src,
+            caption: String(n.attrs?.alt ?? n.attrs?.title ?? "").trim(),
+            ...(size === "s" || size === "m" || size === "l" ? { size } : {}),
+          });
         break;
       }
       case "bulletList":
@@ -49,3 +56,17 @@ export function tiptapToBlocks(doc: Node): ContentBlock[] {
 }
 
 export const blocksToPlainText = (blocks: ContentBlock[]) => blocks.map((b) => ("text" in b ? b.text : b.caption)).filter(Boolean).join("\n\n");
+
+/** The reverse, for opening an older story (stored as blocks only) in the writer. */
+export function blocksToTiptap(blocks: ContentBlock[]): Record<string, unknown> {
+  const para = (t: string) => ({ type: "paragraph", content: t ? [{ type: "text", text: t }] : [] });
+  return {
+    type: "doc",
+    content: blocks.map((b) => {
+      if (b.type === "img") return { type: "image", attrs: { src: b.src, alt: b.caption, layout: "column", size: b.size ?? null } };
+      if (b.type === "h2") return { type: "heading", attrs: { level: 2 }, content: b.text ? [{ type: "text", text: b.text }] : [] };
+      if (b.type === "quote") return { type: "blockquote", content: b.text.split("\n").map(para) };
+      return para(b.text);
+    }),
+  };
+}

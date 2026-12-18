@@ -225,7 +225,7 @@ function FeatureB({ s }: { s: Story }) {
    SECTION 3 — a differently arranged mix
    ===================================================================== */
 
-/** B: Pinned notes on a cork-free wall: slight 2D rotation, straighten on hover. */
+/** B: Pinned notes on a cork-free wall. They sit still: no pop-in, tilt or hover lift. */
 function MixB({ stories }: { stories: Story[] }) {
   const notes = stories.slice(0, 8);
   return (
@@ -233,7 +233,7 @@ function MixB({ stories }: { stories: Story[] }) {
       <h2 id="mix-b" className="ex-h2" data-reveal>Left on the board this week</h2>
       <div className="notes">
         {notes.map((s, i) => (
-          <article key={s.slug} className="note" data-pop data-lift data-rot={[-2, 1.6, -0.8, 2.2][i % 4]} data-y={[0, 24, -8, 32][i % 4]} style={{ ["--room" as string]: roomColor(s.room) }}>
+          <article key={s.slug} className="note" style={{ ["--room" as string]: roomColor(s.room) }}>
             <span className="pin" aria-hidden="true" />
             <img src={s.image ?? roomPhoto(s.room, i + 1)} alt="" loading="lazy" />
             <Tag room={s.room} />

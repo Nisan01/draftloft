@@ -89,6 +89,8 @@
 .writer.is-preview .wr-caption:placeholder-shown { display: none; }
 .wr-size { padding: 0 0.35rem; font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 0.75rem; }
 .wr-size__short { display: none; }
+.wr-replace { display: inline-flex; align-items: center; gap: 0.35rem; } /* icon and word on one line; phones show the icon only */
+.wr-replace svg { width: 16px; height: 16px; }
 /* phones: the image menu must fit the screen, so sizes read S, M, L and the menu may wrap */
 @media (max-width: 640px) {
   .wr-size__long { display: none; }

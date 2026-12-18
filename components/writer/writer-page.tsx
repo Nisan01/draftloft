@@ -212,7 +212,7 @@ function TextMenu({ editor }: { editor: Editor }) {
   );
 }
 
-function ImageMenu({ editor }: { editor: Editor }) {
+function ImageMenu({ editor, onReplace }: { editor: Editor; onReplace: () => void }) {
   const { layout, size } = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -242,6 +242,12 @@ function ImageMenu({ editor }: { editor: Editor }) {
         </>
       )}
       <span className="wr-sep" />
+      <Btn label="Replace image" onClick={onReplace}>
+        <span className="wr-size wr-replace">
+          <Icon name="image" />
+          <span className="wr-size__long">Replace</span>
+        </span>
+      </Btn>
       <Btn label="Remove image" icon="trash" onClick={() => editor.chain().focus().deleteSelection().run()} />
     </BubbleMenu>
   );
@@ -274,6 +280,10 @@ export function WriterPage({ editing }: { editing?: EditableStory } = {}) {
   const headerRef = useRef<HTMLElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const bodyInput = useRef<HTMLInputElement>(null);
+  // Replace: remember which image was selected, pick a file, upload it, and swap only its src
+  // (caption, layout and size stay).
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceAt = useRef<number | null>(null);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const dekRef = useRef<HTMLTextAreaElement>(null);
 
@@ -653,6 +663,23 @@ export function WriterPage({ editing }: { editing?: EditableStory } = {}) {
               if (editor && files.length) void insertImages(editor.view, files);
             }}
           />
+          <input
+            ref={replaceInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={async (e) => {
+              const file = imageFiles(e.target.files)[0];
+              e.target.value = "";
+              const at = replaceAt.current;
+              if (!editor || !file || at === null) return;
+              const src = await upload(file, "body");
+              if (!src) return;
+              const node = editor.state.doc.nodeAt(at);
+              if (node?.type.name !== "image") return say("That image was moved or removed, so nothing was replaced.");
+              editor.view.dispatch(editor.state.tr.setNodeMarkup(at, undefined, { ...node.attrs, src }));
+            }}
+          />
           {ups.body > 0 && (
             <div className="wr-uploading wr-uploading--float" role="status">
               <span className="wr-spin" aria-hidden="true" />
@@ -665,7 +692,13 @@ export function WriterPage({ editing }: { editing?: EditableStory } = {}) {
             {editor && (
               <>
                 <TextMenu editor={editor} />
-                <ImageMenu editor={editor} />
+                <ImageMenu
+                  editor={editor}
+                  onReplace={() => {
+                    replaceAt.current = editor.state.selection.from;
+                    replaceInput.current?.click();
+                  }}
+                />
                 <InsertMenu editor={editor} onImage={() => bodyInput.current?.click()} />
               </>
             )}
